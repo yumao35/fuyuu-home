@@ -23,14 +23,23 @@
     var r = e && e.reason;
     show((r && (r.message || r)) || "Promise 失败");
   });
-  // 载入 20 秒后仍是纯黑，就提示
-  setTimeout(function () {
-    try {
-      if (window.__cnGameState) return;
-      var c = document.querySelectorAll("canvas");
-      if (c.length === 0) show("页面没有任何画面，脚本可能在启动阶段就停了");
-    } catch (e) {}
-  }, 20000);
+  // 慢网提示：只在“一个 canvas 都没有”时给个温和提醒，有画面就自动撤，绝不当成“脚本停了”
+  (function () {
+    var t0 = Date.now(), hint = null;
+    function hasCanvas() { return document.querySelectorAll("canvas").length > 0; }
+    var iv = setInterval(function () {
+      if (window.__cnGameState || hasCanvas()) {
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        clearInterval(iv); return;
+      }
+      if (Date.now() - t0 > 12000 && !hint) {
+        hint = document.createElement("div");
+        hint.setAttribute("style", "position:fixed;left:0;right:0;bottom:0;z-index:2147483646;padding:10px 14px;background:#fff8eb;color:#5a4f45;border-top:2px solid #241d18;font:12px/1.6 -apple-system,'PingFang SC',sans-serif;text-align:center;");
+        hint.textContent = "还在加载，网速慢的话多等一会儿…";
+        document.body.appendChild(hint);
+      }
+    }, 500);
+  })();
 })();</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, minimal-ui, viewport-fit=cover" />

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>fuyuu · 信使</title>
-<meta name="description" content="fuyuu 的中文汉化作品：网页 3D 送信游戏《Messenger》的中文版，手机端可玩。原作 Abeto。">
+<meta name="description" content="fuyuu 与朋友协力完成的网页 3D 送信游戏《Messenger》中文汉化与适配，手机端可玩。原作 Abeto。">
 <meta name="theme-color" content="#f6efdd">
 <meta property="og:type" content="website">
 <meta property="og:title" content="fuyuu · 信使">
-<meta property="og:description" content="在一个漂在海上的小星球里当邮差。原作 Abeto，本页为 fuyuu 的中文汉化与手机适配。">
+<meta property="og:description" content="在一个漂在海上的小星球里当邮差。原作 Abeto，本页是 fuyuu 与朋友协力做的中文汉化与适配。">
 <meta property="og:image" content="./cover.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff8eb'/%3E%3Cpath d='M6 20c2-6 6-9 10-9s8 3 10 9c-3 3-6 4-10 4s-7-1-10-4z' fill='%2378b6a8'/%3E%3Ccircle cx='16' cy='15' r='3.4' fill='%235f7f6a'/%3E%3C/svg%3E">
 <style>
@@ -206,6 +206,57 @@
     transform: rotate(-1.6deg);
     white-space: nowrap;
   }
+
+  /* ---------- 开始游戏按钮（封面上的大字 + 卡片里的小链接） ---------- */
+  .shot-play {
+    position: absolute;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 26px;
+    background: var(--butter);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 rgba(36, 29, 24, .82);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: clamp(15px, 1.5vw, 18px);
+    font-weight: 700;
+    letter-spacing: .08em;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .16s ease, box-shadow .16s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .shot-play::before {
+    content: "";
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 7px 0 7px 12px;
+    border-color: transparent transparent transparent var(--ink);
+  }
+
+  .shot-play:hover,
+  .shot-play:focus-visible {
+    transform: translateX(-50%) translateY(-2px);
+    box-shadow: 4px 5px 0 rgba(36, 29, 24, .82);
+  }
+
+  .shot-play:active {
+    transform: translateX(-50%);
+    box-shadow: 2px 2px 0 rgba(36, 29, 24, .82);
+  }
+
+  .shot-play:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 4px; }
+
+  .play-btn { margin: 20px 0 0; }
+  .play-btn .enter { font-size: 15px; }
+  .play-btn .enter[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 
   .featured h2 {
     font-family: var(--serif);
@@ -454,7 +505,58 @@
     .featured { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .shot { min-height: 0; aspect-ratio: auto; }
     .body { padding: 14px 16px; gap: 9px; }
-    .featured h2 { font-size: 26px; }
+    /* ---------- 开始游戏按钮（封面上的大字 + 卡片里的小链接） ---------- */
+  .shot-play {
+    position: absolute;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 26px;
+    background: var(--butter);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 rgba(36, 29, 24, .82);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: clamp(15px, 1.5vw, 18px);
+    font-weight: 700;
+    letter-spacing: .08em;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .16s ease, box-shadow .16s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .shot-play::before {
+    content: "";
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 7px 0 7px 12px;
+    border-color: transparent transparent transparent var(--ink);
+  }
+
+  .shot-play:hover,
+  .shot-play:focus-visible {
+    transform: translateX(-50%) translateY(-2px);
+    box-shadow: 4px 5px 0 rgba(36, 29, 24, .82);
+  }
+
+  .shot-play:active {
+    transform: translateX(-50%);
+    box-shadow: 2px 2px 0 rgba(36, 29, 24, .82);
+  }
+
+  .shot-play:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 4px; }
+
+  .play-btn { margin: 20px 0 0; }
+  .play-btn .enter { font-size: 15px; }
+  .play-btn .enter[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+  .featured h2 { font-size: 26px; }
     .featured p { font-size: 12.5px; }
     .enter { font-size: 12px; }
     .about { margin-top: 18px; padding-top: 14px; gap: 20px; }
@@ -496,19 +598,22 @@
     <article class="featured">
       <div class="shot" id="shot">
         <img src="./cover.jpg" srcset="./cover-800.jpg 800w, ./cover.jpg 1600w" sizes="(max-width: 780px) 100vw, 620px" width="1600" height="900" alt="信使的游戏标题画面：一座漂在青绿色海面上的小星球，上面叠着白色立体字标题">
+        <button class="shot-play" type="button" aria-label="开始游戏">开始游戏</button>
       </div>
       <div class="body">
-        <p class="kicker">03 / 送信 · 汉化</p>
+        <p class="kicker">03 / 送信 · 汉化与适配</p>
         <div class="title-row">
           <h2>信使</h2>
           <a class="enter" id="go" role="button" tabindex="0" href="#play">fuyuu.top/messenger</a>
         </div>
-        <p>在街巷、广场和森林之间走来走去，把每封信送到该收到它的人手上。原作 Abeto，本页是中文汉化版。</p>
+        <p>在街巷、广场和森林之间走来走去，把每封信送到该收到它的人手上。原作 Abeto，本页是中文汉化与适配。</p>
         <ul class="tags">
           <li>网页 3D</li>
           <li>中文汉化</li>
           <li>手机可玩</li>
         </ul>
+
+        <p class="play-btn"><a class="enter" id="go2" role="button" tabindex="0" href="#play">开始游戏</a></p>
 
         <div class="prog" id="bar"><i></i></div>
         <p id="log"></p>
@@ -536,7 +641,7 @@
   <section class="about" id="about" aria-labelledby="about-title">
     <div>
       <h2 id="about-title">关于</h2>
-      <p>这是我自己做的汉化：界面和字幕全译成中文，顺手补了手机横屏的适配。游戏本身不是我的，Abeto 免费发布在原站，版权在他们手里，请不要拿去商用。</p>
+      <p>这是我和朋友协力做的汉化与适配。游戏本身不是我们的，Abeto 免费发布在原站，版权在他们手里，请不要拿去商用。</p>
       <p>喜欢的话，去原站走一遍，或者把原版的链接转给朋友。</p>
     </div>
     <div>
@@ -544,7 +649,7 @@
         <b>原作</b><a href="https://messenger.abeto.co/" target="_blank" rel="noopener">messenger.abeto.co</a><br>
         <b>制作</b>Abeto 工作室 · Vicente Lucendo · Michael Sungaila<br>
         <b>音乐</b>Kevin Colombin<br>
-        <b>本页</b>fuyuu 中文汉化 + 手机适配
+        <b>本页</b>fuyuu 与朋友协力汉化 + 适配
       </p>
     </div>
   </section>
@@ -769,6 +874,16 @@
   go.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " ") { enter(e); }
   });
+  var go2 = document.getElementById("go2");
+  function syncGo2() { go2.setAttribute("aria-disabled", go.getAttribute("aria-disabled") || "false"); }
+  go2.addEventListener("click", function (e) { enter(e); syncGo2(); });
+  go2.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { enter(e); syncGo2(); }
+  });
+  var playBig = document.querySelector(".shot-play");
+  if (playBig) {
+    playBig.addEventListener("click", function (e) { e.stopPropagation(); enter(e); syncGo2(); });
+  }
   shot.addEventListener("click", enter);
   changeLink.addEventListener("click", function (e) { e.stopPropagation(); input.click(); });
   change2.addEventListener("click", function (e) { e.stopPropagation(); input.click(); });
