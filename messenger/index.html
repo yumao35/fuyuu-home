@@ -506,8 +506,8 @@
 
 <div id="veil">
   <div class="sp"></div>
-  <div id="veiltxt">正在下载游戏资源…</div>
-  <p id="veilsub">首次约 30 秒，下过之后会快很多</p>
+  <div id="veiltxt">正在进入游戏…</div>
+  <p id="veilsub">首次会把常用资源存到本地，之后再来秒开</p>
 </div>
 
 <div class="wrap">
@@ -593,12 +593,15 @@
 
 <script>
 (function () {
+  /* 分层资源版：不再整包下载 26MB 单文件。
+     game.html 只是 11KB 的壳，真正资源在 ./assets/ 下按需加载，
+     Service Worker 把下过的东西全部缓存，第二次进来秒开。 */
   var MARK = '"App3D-DwM1eiaC.js":"';
   var PATCH_URL = "app3d-zh.b64";
+  var GAME_URL = "game.html";
 
-  /* 服务器上已打好的成品：直接整页打开，浏览器自己流式下载 + 缓存 */
+  /* 旧单文件兜底：服务器上如果只有整包也能玩 */
   var PATCHED_URLS = ["Messenger中文版.html", "Messenger单文件中文版-字幕优化.html"];
-  /* 服务器上只有原版时的退路：下载原版 → 本地打补丁 */
   var SRC_URLS = ["Messenger单文件版.html", "src.html", "source.html"];
 
   var MIRRORS = [
@@ -620,15 +623,15 @@
   var mirrorEl = document.getElementById("mirror");
   var veiltxt = document.getElementById("veiltxt");
   var veilsub = document.getElementById("veilsub");
+  var go2 = document.getElementById("go2");
 
-  var patch = null, busy = false, mirrorShown = false, prefix = "";
+  var patch = null, busy = false, mirrorShown = false;
 
-  function say(m) { prefix = m || ""; log.textContent = prefix; }
+  function say(m) { log.textContent = m || ""; }
   function prog(p) {
     if (p === null) { bar.classList.remove("on"); barFill.style.width = "0"; return; }
     p = Math.max(0, Math.min(100, Math.round(p)));
     bar.classList.add("on"); barFill.style.width = p + "%";
-    log.textContent = prefix + " " + p + "%";
   }
   function veil(txt, sub) {
     document.body.classList.add("busy");
@@ -637,17 +640,14 @@
   }
   function unveil() { document.body.classList.remove("busy"); }
   function showErr(msg, hint) {
-    busy = false; go.removeAttribute("aria-disabled"); prog(null); unveil();
+    busy = false; go.removeAttribute("aria-disabled"); syncGo2(); prog(null); unveil();
     errMsg.textContent = "";
     errMsg.appendChild(document.createTextNode(msg || "未知错误"));
-    if (hint) {
-      var d = document.createElement("div");
-      d.style.marginTop = "7px"; d.innerHTML = hint;
-      errMsg.appendChild(d);
-    }
+    if (hint) { var d = document.createElement("div"); d.style.marginTop = "7px"; d.innerHTML = hint; errMsg.appendChild(d); }
     errBox.classList.add("on");
   }
   function clearErr() { errBox.classList.remove("on"); }
+  function syncGo2() { if (go2) go2.setAttribute("aria-disabled", go.getAttribute("aria-disabled") || "false"); }
 
   function showMirrors() {
     if (mirrorShown || !mirrorEl) return;
@@ -658,9 +658,7 @@
       if (m.url) {
         a.href = m.url;
         if (m.code && !a.querySelector("small")) {
-          var s = document.createElement("small");
-          s.textContent = "提取码 " + m.code;
-          a.appendChild(s);
+          var s = document.createElement("small"); s.textContent = "提取码 " + m.code; a.appendChild(s);
         }
         any = true;
       } else { a.hidden = true; }
@@ -668,7 +666,24 @@
     if (any) { mirrorEl.hidden = false; mirrorEl.classList.add("on"); mirrorShown = true; }
   }
 
-  /* ---------- 补丁 ---------- */
+  /* ---------- Service Worker：把下过的资源留在本地 ---------- */
+  function ensureSW() {
+    if (!("serviceWorker" in navigator)) return Promise.resolve(false);
+    return navigator.serviceWorker.register("sw.js", { scope: "./" })
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function () { return true; })
+      .catch(function () { return false; });
+  }
+
+  /* 探测分层版是否就绪（game.html 存在且足够大） */
+  function gameReady() {
+    return fetch(GAME_URL, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      if (!r.ok) return false;
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  /* ---------- 旧单文件补丁兜底 ---------- */
   function loadPatch() {
     if (patch) return Promise.resolve(patch);
     return fetch(PATCH_URL, { cache: "force-cache" })
@@ -683,86 +698,67 @@
     if (e - s < 1000000) throw new Error("资源块长度异常，文件可能不完整");
     return html.slice(0, s) + b64 + html.slice(e);
   }
-
   function fetchText(url) {
     return fetch(url, { cache: "force-cache" }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
-      var total = Number(r.headers.get("content-length") || 0);
-      if (!r.body || !r.body.getReader || !total) {
-        return r.text().then(function (t) { prog(100); return t; });
-      }
-      var reader = r.body.getReader(), chunks = [], got = 0;
-      return (function pump() {
-        return reader.read().then(function (s) {
-          if (s.done) {
-            var buf = new Uint8Array(got), off = 0;
-            for (var i = 0; i < chunks.length; i++) { buf.set(chunks[i], off); off += chunks[i].length; }
-            prog(100);
-            return new TextDecoder("utf-8").decode(buf);
-          }
-          chunks.push(s.value); got += s.value.length;
-          prog(Math.round(got / total * 100));
-          return pump();
-        });
-      })();
+      return r.text();
     });
-  }
-  function headOk(url) {
-    return fetch(url, { method: "HEAD", cache: "no-store" }).then(function (r) {
-      if (!r.ok) return false;
-      var n = Number(r.headers.get("content-length") || 0);
-      return n > 1000000 || n === 0;
-    }).catch(function () { return false; });
-  }
-  function firstHead(list) {
-    var i = 0;
-    function next() {
-      if (i >= list.length) return Promise.resolve(null);
-      var u = list[i++];
-      return headOk(u).then(function (ok) { return ok ? u : next(); });
-    }
-    return next();
   }
   function firstOk(list) {
     var i = 0;
     function next() {
       if (i >= list.length) return Promise.resolve(null);
       var u = list[i++];
-      return fetchText(u).then(function (t) {
-        if (!t || t.length < 1000000) return next();
-        return t;
+      return fetchText(u).then(function (t) { if (!t || t.length < 1000000) return next(); return t; })
+        .catch(function () { return next(); });
+    }
+    return next();
+  }
+  function firstOkHtml(list) {
+    var i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve(null);
+      var u = list[i++];
+      return fetch(u, { method: "HEAD", cache: "no-store" }).then(function (r) {
+        if (!r.ok) return next();
+        var n = Number(r.headers.get("content-length") || 0);
+        return (n > 1000000 || n === 0) ? u : next();
       }).catch(function () { return next(); });
     }
     return next();
   }
 
-  /* ---------- 进游戏：整页跳转 ---------- */
+  /* ---------- 进游戏：优先分层版（跳转 + SW 缓存），退而求其次整包 ---------- */
   function enter(ev) {
     if (ev) ev.preventDefault();
     if (busy) return;
-    busy = true; go.setAttribute("aria-disabled", "true"); clearErr();
+    busy = true; go.setAttribute("aria-disabled", "true"); syncGo2(); clearErr();
+    veil("正在进入游戏…", "首次会把常用资源存到本地，之后再来秒开");
 
-    firstHead(PATCHED_URLS).then(function (u) {
-      if (u) {
-        veil("正在下载游戏资源…", "首次约 30 秒，下过之后会快很多");
-        setTimeout(function () { location.href = u; }, 50);
-        return true;
+    ensureSW().then(function () {
+      return gameReady();
+    }).then(function (ok) {
+      if (ok) {
+        /* 分层版就绪：直接跳转，资源由 game.html 按需加载、SW 缓存 */
+        location.href = GAME_URL;
+        return;
       }
-      veil("正在下载游戏资源…", "");
-      prog(0);
-      say("正在下载游戏文件…");
-      return firstOk(SRC_URLS).then(function (src) {
-        if (!src) throw new Error("服务器上没找到游戏文件");
-        veilsub.textContent = "正在打中文补丁…";
-        say("正在打中文补丁…");
-        return loadPatch().then(function (b64) {
-          var out = splice(src, b64);
-          location.replace(URL.createObjectURL(new Blob([out], { type: "text/html;charset=utf-8" })));
+      /* 否则退回旧整包逻辑 */
+      return firstOkHtml(PATCHED_URLS).then(function (u) {
+        if (u) { location.href = u; return; }
+        return firstOk(SRC_URLS).then(function (src) {
+          if (!src) throw new Error("服务器上没找到游戏文件");
+          veilsub.textContent = "正在打中文补丁…";
+          return loadPatch().then(function (b64) {
+            var out = splice(src, b64);
+            location.replace(URL.createObjectURL(new Blob([out], { type: "text/html;charset=utf-8" })));
+          });
         });
       });
     }).catch(function (e) {
       var msg = e && e.message ? e.message : String(e);
       say("");
+      busy = false; go.removeAttribute("aria-disabled"); syncGo2();
       showErr("没进去：" + msg, "可以从网盘下载 <b>Messenger中文版.html</b>，拖到上面的框里。");
       drop.hidden = false; changeLink.hidden = false;
       showMirrors();
@@ -772,11 +768,11 @@
   /* ---------- 手动选文件（兜底） ---------- */
   function handle(file) {
     if (busy || !file) return;
-    busy = true; go.setAttribute("aria-disabled", "true"); clearErr();
+    busy = true; go.setAttribute("aria-disabled", "true"); syncGo2(); clearErr();
     drop.hidden = true;
     veil("正在读取文件…", "");
     var reader = new FileReader();
-    reader.onerror = function () { showErr("读取失败，文件可能已被移动"); };
+    reader.onerror = function () { showErr("读取失败，文件可能已被移动"); drop.hidden = false; };
     reader.onload = function () {
       var html = String(reader.result);
       var i = html.indexOf(MARK);
@@ -800,21 +796,16 @@
   }
 
   go.addEventListener("click", enter);
-  go.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") { enter(e); }
-  });
-  var go2 = document.getElementById("go2");
-  function syncGo2() { go2.setAttribute("aria-disabled", go.getAttribute("aria-disabled") || "false"); }
-  go2.addEventListener("click", function (e) { enter(e); syncGo2(); });
-  go2.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") { enter(e); syncGo2(); }
-  });
+  go.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") enter(e); });
+  if (go2) {
+    go2.addEventListener("click", function (e) { enter(e); });
+    go2.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") enter(e); });
+  }
   shot.addEventListener("click", enter);
   changeLink.addEventListener("click", function (e) { e.stopPropagation(); input.click(); });
   change2.addEventListener("click", function (e) { e.stopPropagation(); input.click(); });
   input.addEventListener("change", function () {
-    var f = input.files && input.files[0];
-    if (f) handle(f);
+    var f = input.files && input.files[0]; if (f) handle(f);
   });
   ["dragenter", "dragover"].forEach(function (t) {
     document.addEventListener(t, function (e) { e.preventDefault(); if (drop && !drop.hidden) drop.classList.add("hot"); });
@@ -828,5 +819,6 @@
   });
 })();
 </script>
+
 </body>
 </html>

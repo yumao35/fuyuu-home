@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><!--MW_DIAG--><script>(function(){
+  if (window.__mwDiag) return; window.__mwDiag = 1;
+  var box = null, shown = false;
+  function show(msg) {
+    if (shown) return; shown = true;
+    try {
+      box = document.createElement("div");
+      box.setAttribute("style", "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;margin:0;padding:12px 14px;" +
+        "background:#fff5f2;color:#6b2a1f;border-top:3px solid #8a3b2e;font:12px/1.7 -apple-system,'PingFang SC',sans-serif;" +
+        "max-height:55vh;overflow:auto;-webkit-overflow-scrolling:touch;word-break:break-word;text-align:left;");
+      box.innerHTML = "<b style=\"display:block;margin-bottom:4px\">游戏出错了</b><span></span>" +
+        "<div style=\"margin-top:8px;color:#8a3b2e\">把这段文字发给我就能定位</div>";
+      box.querySelector("span").textContent = String(msg).slice(0, 400);
+      document.body.appendChild(box);
+    } catch (e) {}
+  }
+  window.addEventListener("error", function (e) {
+    if (e && e.message) show(e.message + (e.filename ? " @" + e.filename.split("/").pop() + ":" + e.lineno : ""));
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e && e.reason;
+    show((r && (r.message || r)) || "Promise 失败");
+  });
+  // 慢网提示：只在“一个 canvas 都没有”时给个温和提醒，有画面就自动撤，绝不当成“脚本停了”
+  (function () {
+    var t0 = Date.now(), hint = null;
+    function hasCanvas() { return document.querySelectorAll("canvas").length > 0; }
+    var iv = setInterval(function () {
+      if (window.__cnGameState || hasCanvas()) {
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        clearInterval(iv); return;
+      }
+      if (Date.now() - t0 > 12000 && !hint) {
+        hint = document.createElement("div");
+        hint.setAttribute("style", "position:fixed;left:0;right:0;bottom:0;z-index:2147483646;padding:10px 14px;background:#fff8eb;color:#5a4f45;border-top:2px solid #241d18;font:12px/1.6 -apple-system,'PingFang SC',sans-serif;text-align:center;");
+        hint.textContent = "还在加载，网速慢的话多等一会儿…";
+        document.body.appendChild(hint);
+      }
+    }, 500);
+  })();
+})();</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, minimal-ui, viewport-fit=cover" />
+<link rel="icon" href="data:image/png;base64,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" />
+<title>Messenger · 单文件中文版</title>
+<style>#loader.svelte-7zu2uc{display:flex;position:absolute;top:0;left:0;width:100%;height:100%;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:center;align-content:center;pointer-events:none}#loader.svelte-7zu2uc .spinner:where(.svelte-7zu2uc){opacity:0;will-change:opacity}#loader.svelte-7zu2uc svg:where(.svelte-7zu2uc){display:block;position:relative;width:100%;height:100%;will-change:transform,opacity}#loader.svelte-7zu2uc svg:where(.svelte-7zu2uc) path:where(.svelte-7zu2uc){fill:none;stroke:#222;stroke-width:2px}#frame0.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:0s}#frame1.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.125s}#frame2.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.25s}#frame3.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.375s}#frame4.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.5s}#frame5.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.625s}#frame6.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.75s}#frame7.svelte-7zu2uc{visibility:hidden;animation:1s svelte-7zu2uc-sequence infinite;animation-delay:.875s}@keyframes svelte-7zu2uc-sequence{0%{visibility:visible}12.5%{visibility:hidden}to{visibility:hidden}}
+</style>
+<!-- ma:begin (mobile-adapt host layer: css) -->
+<style id="ma-css">
+/* 竖屏拦截门：只在触屏竖屏显示「请横屏游玩」 */
+#ma-rotate-gate { display: none; }
+
+@media (orientation: portrait) and (pointer: coarse) {
+  html.ma-gate-on, html.ma-gate-on body { overflow: hidden; }
+  #ma-rotate-gate {
+    display: flex; position: fixed; inset: 0; z-index: 2147483000;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; background: #14383a; color: #eafaf5;
+    font: 16px/1.5 "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+    text-align: center; touch-action: none;
+  }
+  #ma-rotate-gate .ma-phone {
+    width: 58px; height: 100px; border: 3px solid #eafaf5; border-radius: 12px;
+    position: relative; animation: ma-rotate 1.9s ease-in-out infinite;
+    box-sizing: border-box;
+  }
+  #ma-rotate-gate .ma-phone::after {
+    content: ""; position: absolute; left: 50%; bottom: 7px; width: 16px; height: 3px;
+    margin-left: -8px; border-radius: 2px; background: #eafaf5;
+  }
+  #ma-rotate-gate p { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .06em; }
+  #ma-rotate-gate small { font-size: 12.5px; opacity: .72; }
+  @keyframes ma-rotate {
+    0%, 28% { transform: rotate(0deg); }
+    62%, 100% { transform: rotate(90deg); }
+  }
+}
+</style>
+<!-- ma:end (mobile-adapt host layer: css) -->
+</head>
+<body>
+<noscript>需要启用 JavaScript 才能运行 Messenger 单文件离线版。</noscript>
+<div id="boot-veil">
+  <div class="bv-inner">
+    <div class="bv-sp"></div>
+    <div class="bv-title">信使</div>
+    <div class="bv-sub" id="bv-sub">正在加载…</div>
+    <div class="bv-bar"><i id="bv-fill"></i></div>
+  </div>
+</div>
+<style>
+  #boot-veil{position:fixed;inset:0;z-index:99999;background:#f6efdd;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#241d18;transition:opacity .5s ease;}
+  #boot-veil.hide{opacity:0;pointer-events:none;}
+  #boot-veil .bv-inner{text-align:center;}
+  #boot-veil .bv-sp{width:38px;height:38px;margin:0 auto 20px;border-radius:50%;border:3px solid rgba(36,29,24,.14);border-top-color:#3f7c72;animation:bvs .8s linear infinite;}
+  @keyframes bvs{to{transform:rotate(360deg)}}
+  #boot-veil .bv-title{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:.3em;margin-bottom:10px;}
+  #boot-veil .bv-sub{font-size:13px;color:#5a4f45;letter-spacing:.05em;}
+  #boot-veil .bv-bar{width:180px;height:5px;margin:16px auto 0;border-radius:99px;background:rgba(36,29,24,.12);overflow:hidden;}
+  #boot-veil .bv-bar i{display:block;height:100%;width:0;background:#3f7c72;transition:width .25s ease;}
+</style>
+<script>
+(function(){
+  var veil=document.getElementById("boot-veil"),fill=document.getElementById("bv-fill"),sub=document.getElementById("bv-sub");
+  var start=Date.now();
+  var iv=setInterval(function(){
+    var c=document.querySelector("canvas");
+    if(c){ clearInterval(iv); fill.style.width="100%";
+      setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},600);},150);
+    } else { var el=(Date.now()-start)/1000;
+      fill.style.width=Math.min(92,Math.round(el/6*100))+"%";
+      sub.textContent=el>3?"首次加载资源中…":"正在加载…"; }
+  },120);
+  setTimeout(function(){if(!veil.classList.contains("hide")){veil.classList.add("hide");setTimeout(function(){veil.remove();},600);}},25000);
+})();
+</script>
+
+<script>
+(function(){
+  // 直接打开 game.html 时也注册 SW，保证「下过一次 = 以后秒开」
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function(){});
+  }
+})();
+</script>
+<script type="module" src="./assets/webgl-CS4l6lxD.js"></script>
+<!-- ma:begin (mobile-adapt host layer: js) -->
+<script id="ma-js">
+/* 竖屏拦截门：进入竖屏时把门显示出来（CSS 控显隐，JS 只负责状态类） */
+(function () {
+  var root = document.documentElement;
+  var gate = document.getElementById("ma-rotate-gate");
+  if (!gate) {
+    gate = document.createElement("div");
+    gate.id = "ma-rotate-gate";
+    gate.setAttribute("aria-hidden", "true");
+    gate.innerHTML = '<div class="ma-phone"></div><p>请横屏游玩</p><small>横过来画面才完整</small>';
+    document.body.appendChild(gate);
+  }
+  function sync() {
+    var portrait = window.innerHeight > window.innerWidth;
+    root.classList.toggle("ma-gate-on", portrait);
+    gate.setAttribute("aria-hidden", portrait ? "false" : "true");
+  }
+  window.addEventListener("resize", sync, { passive: true });
+  window.addEventListener("orientationchange", function () { setTimeout(sync, 120); }, { passive: true });
+  sync();
+})();
+</script>
+<!-- ma:end (mobile-adapt host layer: js) -->
+</body>
+</html>

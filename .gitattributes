@@ -1,0 +1,6 @@
+* text=auto
+
+# 分层游戏资源：文件名带内容哈希、按精确字节加载，禁止任何换行转换
+messenger/assets/** -text
+messenger/game.html -text
+messenger/sw.js -text
