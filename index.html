@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>fuyuu · 交互作品</title>
-<meta name="description" content="fuyuu 的交互作品：可以直接在浏览器里打开的两件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕。">
+<meta name="description" content="fuyuu 的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
 <meta name="theme-color" content="#f6efdd">
 <meta property="og:type" content="website">
 <meta property="og:title" content="fuyuu · 交互作品">
-<meta property="og:description" content="fuyuu 的交互作品：可以直接在浏览器里打开的两件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕。">
+<meta property="og:description" content="fuyuu 的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
 <meta property="og:image" content="./cover.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff8eb'/%3E%3Cpath d='M6 20c2-6 6-9 10-9s8 3 10 9c-3 3-6 4-10 4s-7-1-10-4z' fill='%2378b6a8'/%3E%3Ccircle cx='16' cy='15' r='3.4' fill='%235f7f6a'/%3E%3C/svg%3E">
 <style>
@@ -182,11 +182,33 @@
   }
 
   .kicker {
+    display: flex;
+    align-items: center;
+    gap: 9px;
     font-size: 11px;
     letter-spacing: .2em;
     color: var(--blue-teal);
     text-transform: uppercase;
     margin: 0 0 8px;
+  }
+
+  /* 强烈推荐徽标：黄油黄底 + 硬描边 + 硬投影，歪一度，跟整页的手作感一套 */
+  .pick-badge {
+    display: inline-block;
+    padding: 2px 9px 3px;
+    background: var(--butter);
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 rgba(36, 29, 24, .82);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    line-height: 1.35;
+    text-transform: none;
+    transform: rotate(-1.6deg);
+    white-space: nowrap;
   }
 
   .featured h2 {
@@ -448,7 +470,27 @@
         </div>
     </article>
 
-    <!-- 第三件还没定下来，先占个位：不给链接，点不进任何地方 -->
+    <!-- 第三张：中文汉化的《信使》（原作 Abeto 的 Messenger），入口 fuyuu.top/messenger/。
+         同一个封面 + 地址链接的写法：点封面也等于点链接。 -->
+    <article class="featured">
+      <div class="shot">
+        <img src="./messenger/cover.jpg"
+             srcset="./messenger/cover-800.jpg 800w, ./messenger/cover.jpg 1600w"
+             sizes="(max-width: 780px) 100vw, 620px"
+             width="1600" height="900" loading="lazy"
+             alt="信使的标题画面：一座漂在青绿色海面上的小星球，叠着白色立体字标题">
+      </div>
+      <div class="body">
+        <p class="kicker">03 / 送信 · 汉化 <span class="pick-badge">强烈推荐！</span></p>
+        <div class="title-row">
+          <h2>信使</h2>
+          <a class="enter" href="./messenger/">fuyuu.top/messenger</a>
+        </div>
+        <p>一个漂在海上的小星球，五封信，一趟不算长的散步。原作 Abeto，本页是中文汉化与手机适配。</p>
+      </div>
+    </article>
+
+    <!-- 第四件还没定下来，先占个位：不给链接，点不进任何地方 -->
     <article class="featured soon">
       <div class="shot">
         <div class="soon-art" aria-hidden="true">
@@ -457,7 +499,7 @@
         </div>
       </div>
       <div class="body">
-        <p class="kicker">03 / 敬请期待</p>
+        <p class="kicker">04 / 敬请期待</p>
         <div class="title-row">
           <h2>敬请期待</h2>
         </div>
@@ -469,7 +511,7 @@
   <section class="about" id="about" aria-labelledby="about-title">
     <div>
       <h2 id="about-title">关于</h2>
-      <p>这里放我自己做的交互作品。现在开了两件：一座小岛，一颗奶蛋；更多还在路上。</p>
+      <p>这里放我自己做的交互作品。现在开了三件：一座小岛，一颗奶蛋，一个小星球；更多还在路上。</p>
     </div>
     <div>
       <p class="meta">

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>fuyuu · 信使</title>
+<meta name="description" content="fuyuu 的中文汉化作品：网页 3D 送信游戏《Messenger》的中文版，手机端可玩。原作 Abeto。">
+<meta name="theme-color" content="#f6efdd">
+<meta property="og:type" content="website">
+<meta property="og:title" content="fuyuu · 信使">
+<meta property="og:description" content="在一个漂在海上的小星球里当邮差。原作 Abeto，本页为 fuyuu 的中文汉化与手机适配。">
+<meta property="og:image" content="./cover.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff8eb'/%3E%3Cpath d='M6 20c2-6 6-9 10-9s8 3 10 9c-3 3-6 4-10 4s-7-1-10-4z' fill='%2378b6a8'/%3E%3Ccircle cx='16' cy='15' r='3.4' fill='%235f7f6a'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #241d18;
+    --ink-soft: #5a4f45;
+    --paper: #f6efdd;
+    --paper-lift: #fff8eb;
+    --paper-deep: #ece0c6;
+    --butter: #ffe27a;
+    --sea: #78b6a8;
+    --sea-deep: #3f7c72;
+    --blue: #2c6fb0;
+    --blue-teal: #23798f;
+    --coral: #e08a72;
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --radius: 18px;
+    --shadow-ink: 3px 3px 0 rgba(36, 29, 24, .82);
+    --shadow-soft: 0 12px 30px rgba(36, 29, 24, .10);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    padding: 0 20px 56px;
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.65;
+    overflow-wrap: break-word;
+    overscroll-behavior: none;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(120% 80% at 12% -10%, #fffdf5 0%, rgba(255, 253, 245, 0) 55%),
+      radial-gradient(90% 60% at 100% 0%, #f0f7f2 0%, rgba(240, 247, 242, 0) 60%),
+      radial-gradient(70% 50% at 50% 110%, #efe3c9 0%, rgba(239, 227, 201, 0) 70%);
+    background-attachment: fixed;
+  }
+
+  .wrap { width: 100%; max-width: 1060px; margin: 0 auto; }
+
+  /* ---------- header ---------- */
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: calc(34px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) 26px calc(4px + env(safe-area-inset-left));
+  }
+
+  .mark {
+    font-family: var(--serif);
+    font-size: clamp(30px, 5.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: .04em;
+    line-height: 1;
+    margin: 0;
+  }
+
+  .mark a { color: var(--ink); text-decoration: none; }
+
+  .top nav {
+    display: flex;
+    gap: 18px;
+    font-size: 13px;
+    letter-spacing: .08em;
+    color: var(--ink-soft);
+  }
+
+  .top nav a {
+    color: inherit;
+    text-decoration: none;
+    padding-bottom: 2px;
+    border-bottom: 1.5px solid transparent;
+    transition: border-color .18s ease, color .18s ease;
+  }
+
+  .top nav a:hover,
+  .top nav a:focus-visible { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* ---------- hero line ---------- */
+  .lede {
+    font-family: var(--serif);
+    font-size: clamp(19px, 2.6vw, 26px);
+    line-height: 1.5;
+    margin: 0 4px 34px;
+    max-width: 24em;
+    color: var(--ink);
+  }
+
+  .lede em { font-style: normal; background: linear-gradient(transparent 62%, var(--butter) 62%); }
+
+  /* ---------- section label ---------- */
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 4px 14px;
+    font-size: 11px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(36, 29, 24, .22), rgba(36, 29, 24, 0));
+  }
+
+  /* ---------- featured card ---------- */
+  .featured {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 0;
+    background: var(--paper-lift);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-ink);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+
+  .featured:hover,
+  .featured:focus-within {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 rgba(36, 29, 24, .82);
+  }
+
+  .shot {
+    position: relative;
+    background: var(--paper-deep);
+    min-height: 200px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+
+  .shot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgba(36, 29, 24, .10);
+    pointer-events: none;
+  }
+
+  .body { padding: 30px 30px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+
+  .kicker {
+    font-size: 11px;
+    letter-spacing: .2em;
+    color: var(--blue-teal);
+    text-transform: uppercase;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  /* 强烈推荐徽标：黄底硬描边 + 小斜角，跟卡片同一种手作感 */
+  .pick-badge {
+    display: inline-block;
+    padding: 2px 9px 3px;
+    background: var(--butter);
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 rgba(36, 29, 24, .82);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    line-height: 1.35;
+    text-transform: none;
+    transform: rotate(-1.6deg);
+    white-space: nowrap;
+  }
+
+  .featured h2 {
+    font-family: var(--serif);
+    font-size: clamp(30px, 4vw, 42px);
+    line-height: 1.15;
+    margin: 0;
+    letter-spacing: .03em;
+  }
+
+  .featured p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #fffdf5;
+    border: 1px solid rgba(36, 29, 24, .22);
+    color: var(--ink-soft);
+  }
+
+  /* 标题后面直接写真实地址；点封面同样能进（.shot 上有 click） */
+  .enter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 0 2px;
+    color: var(--blue);
+    text-decoration: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    letter-spacing: .01em;
+    border-bottom: 2px solid currentColor;
+    transition: color .18s ease;
+    word-break: break-all;
+    min-height: 24px;
+    cursor: pointer;
+  }
+
+  .enter:hover,
+  .enter:focus-visible { color: var(--ink); }
+  .enter:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 6px; }
+  .enter[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+  /* ---------- 进度 / 错误 / 兜底 ---------- */
+  .prog {
+    margin: 2px 0 0;
+    height: 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 99px;
+    background: #fffdf5;
+    overflow: hidden;
+    display: none;
+  }
+
+  .prog.on { display: block; }
+
+  .prog i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--butter);
+    transition: width .15s linear;
+  }
+
+  #log {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    min-height: 1.7em;
+  }
+
+  #err {
+    margin: 0;
+    padding: 11px 13px;
+    border: 1.5px solid #b4563f;
+    border-radius: 12px;
+    background: #fff5f2;
+    color: #6b2a1f;
+    font-size: 12px;
+    line-height: 1.7;
+    display: none;
+  }
+
+  #err.on { display: block; }
+  #err b { display: block; margin-bottom: 3px; }
+
+  #drop {
+    margin: 0;
+    padding: 16px 13px;
+    border: 1.5px dashed rgba(36, 29, 24, .38);
+    border-radius: 12px;
+    background: #fffdf5;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+    text-align: center;
+  }
+
+  #drop p { margin: 0; font-size: 12.5px; }
+  #drop .sub { font-size: 11.5px; margin-top: 3px; }
+  #drop a { color: var(--blue); text-decoration: underline; cursor: pointer; }
+  #drop.hot { border-color: var(--sea-deep); background: #f3f8f3; }
+
+  #mirror { display: none; }
+
+  #mirror.on .mrow { display: flex; }
+
+  #mirror .mh { margin: 0 0 7px; font-size: 11.5px; color: var(--ink-soft); line-height: 1.7; }
+
+  #mirror .mrow { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  #mirror a {
+    display: inline-block;
+    padding: 7px 13px;
+    border: 1.5px solid rgba(36, 29, 24, .42);
+    border-radius: 10px;
+    background: #fffdf5;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 2px 2px 0 rgba(36, 29, 24, .16);
+    min-height: 40px;
+  }
+
+  #mirror a small { display: block; font-size: 10.5px; font-weight: 400; color: var(--ink-soft); margin-top: 1px; }
+
+  #pick { margin: 0; }
+  #pick a { color: var(--ink-soft); font-size: 11.5px; text-decoration: underline; cursor: pointer; }
+
+  /* ---------- about ---------- */
+  .about {
+    margin-top: 46px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    border-top: 1px solid rgba(36, 29, 24, .18);
+    padding-top: 26px;
+  }
+
+  .about h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    margin: 0 0 10px;
+  }
+
+  .about p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--ink-soft);
+    max-width: 30em;
+  }
+
+  .about .meta {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 2;
+    margin: 0;
+  }
+
+  .about .meta a { color: var(--blue); word-break: break-all; }
+
+  .about .meta b {
+    display: inline-block;
+    min-width: 4.6em;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  footer {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(36, 29, 24, .18);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: rgba(90, 79, 69, .85);
+  }
+
+  footer a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(36, 29, 24, .25); }
+
+  /* ---------- 下载遮罩 ---------- */
+  #veil {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    display: none;
+    background: var(--paper);
+    color: var(--ink);
+    text-align: center;
+    padding: 24px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  body.busy #veil { display: flex; }
+
+  #veil .sp {
+    width: 34px;
+    height: 34px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    border: 3px solid rgba(36, 29, 24, .16);
+    border-top-color: var(--sea-deep);
+    animation: spin .8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #veiltxt { font-family: var(--serif); font-size: 17px; line-height: 1.9; letter-spacing: .04em; }
+
+  #veilsub { margin: 10px 0 0; font-size: 11.5px; color: var(--ink-soft); line-height: 1.8; }
+
+  @media (max-width: 780px) {
+    body { padding: 0 14px 40px; }
+    .top { padding-top: calc(26px + env(safe-area-inset-top)); padding-bottom: 20px; }
+    .featured { grid-template-columns: 1fr; }
+    .shot { min-height: 0; aspect-ratio: 16 / 9; }
+    .body { padding: 18px 18px 20px; gap: 13px; }
+    .about { grid-template-columns: 1fr; gap: 18px; }
+  }
+
+  /* 手机横屏：矮屏下把说明并到右边，一屏看全 */
+  @media (max-height: 520px) and (orientation: landscape) {
+    body { padding: 0 14px 20px; }
+    .top { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
+    .mark { font-size: 26px; }
+    .lede { font-size: 16px; margin-bottom: 16px; }
+    .featured { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    .shot { min-height: 0; aspect-ratio: auto; }
+    .body { padding: 14px 16px; gap: 9px; }
+    .featured h2 { font-size: 26px; }
+    .featured p { font-size: 12.5px; }
+    .enter { font-size: 12px; }
+    .about { margin-top: 18px; padding-top: 14px; gap: 20px; }
+    .about h2 { font-size: 17px; margin-bottom: 6px; }
+    .about p { font-size: 12.5px; line-height: 1.7; margin-bottom: 6px; }
+    .about .meta { font-size: 11.5px; line-height: 1.85; }
+    footer { margin-top: 16px; padding-top: 10px; font-size: 11px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .featured:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="veil">
+  <div class="sp"></div>
+  <div id="veiltxt">正在下载游戏资源…</div>
+  <p id="veilsub">首次约 30 秒，下过之后会快很多</p>
+</div>
+
+<div class="wrap">
+
+  <header class="top">
+    <h1 class="mark"><a href="https://fuyuu.top">fuyuu<span>.</span>top</a></h1>
+    <nav>
+      <a href="https://fuyuu.top/#works">作品</a>
+      <a href="#about">关于</a>
+    </nav>
+  </header>
+
+  <p class="lede">第三件：一个漂在海上的小星球，<em>五封信</em>，一趟不算长的散步。</p>
+
+  <section id="works" aria-labelledby="works-label">
+    <p class="label" id="works-label">作品 / WORK</p>
+
+    <article class="featured">
+      <div class="shot" id="shot">
+        <img src="./cover.jpg" srcset="./cover-800.jpg 800w, ./cover.jpg 1600w" sizes="(max-width: 780px) 100vw, 620px" width="1600" height="900" alt="信使的游戏标题画面：一座漂在青绿色海面上的小星球，上面叠着白色立体字标题">
+      </div>
+      <div class="body">
+        <p class="kicker">03 / 送信 · 汉化 <span class="pick-badge">强烈推荐！</span></p>
+        <div class="title-row">
+          <h2>信使</h2>
+          <a class="enter" id="go" role="button" tabindex="0" href="#play">fuyuu.top/messenger</a>
+        </div>
+        <p>在街巷、广场和森林之间走来走去，把每封信送到该收到它的人手上。原作 Abeto，本页是中文汉化版。</p>
+        <ul class="tags">
+          <li>网页 3D</li>
+          <li>中文汉化</li>
+          <li>手机可玩</li>
+        </ul>
+
+        <div class="prog" id="bar"><i></i></div>
+        <p id="log"></p>
+
+        <div id="err"><b>进不去</b><span id="errmsg"></span></div>
+
+        <div id="drop" hidden>
+          <p>把 <b>Messenger中文版.html</b> 拖到这里</p>
+          <p class="sub">或者 <a id="change2">点这里选择文件</a></p>
+        </div>
+
+        <div id="mirror" hidden>
+          <p class="mh">下载慢就走网盘，拿到文件拖进上面的框</p>
+          <div class="mrow">
+            <a id="mBaidu" target="_blank" rel="noopener">百度网盘</a>
+            <a id="mQuark" target="_blank" rel="noopener">夸克网盘</a>
+          </div>
+        </div>
+
+        <p id="pick"><a id="change" hidden>手动选择文件</a></p>
+      </div>
+    </article>
+  </section>
+
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div>
+      <h2 id="about-title">关于</h2>
+      <p>这是我自己做的汉化：界面和字幕全译成中文，顺手补了手机横屏的适配。游戏本身不是我的，Abeto 免费发布在原站，版权在他们手里，请不要拿去商用。</p>
+      <p>喜欢的话，去原站走一遍，或者把原版的链接转给朋友。</p>
+    </div>
+    <div>
+      <p class="meta">
+        <b>原作</b><a href="https://messenger.abeto.co/" target="_blank" rel="noopener">messenger.abeto.co</a><br>
+        <b>制作</b>Abeto 工作室 · Vicente Lucendo · Michael Sungaila<br>
+        <b>音乐</b>Kevin Colombin<br>
+        <b>本页</b>fuyuu 中文汉化 + 手机适配
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 fuyuu</span>
+    <span>原作 © Abeto / Vicente Lucendo / Michael Sungaila</span>
+  </footer>
+
+</div>
+<input id="file" type="file" accept=".html,text/html" hidden>
+
+<script>
+(function () {
+  var MARK = '"App3D-DwM1eiaC.js":"';
+  var PATCH_URL = "app3d-zh.b64";
+
+  /* 服务器上已打好的成品：直接整页打开，浏览器自己流式下载 + 缓存 */
+  var PATCHED_URLS = ["Messenger中文版.html", "Messenger单文件中文版-字幕优化.html"];
+  /* 服务器上只有原版时的退路：下载原版 → 本地打补丁 */
+  var SRC_URLS = ["Messenger单文件版.html", "src.html", "source.html"];
+
+  var MIRRORS = [
+    { el: "mBaidu", url: "https://pan.baidu.com/s/1HAFkcvOY-AF0PhJy5DCRnA?pwd=3vex", code: "3vex" },
+    { el: "mQuark", url: "https://pan.quark.cn/s/ee3a0f272162?pwd=Sgvs", code: "Sgvs" }
+  ];
+
+  var go = document.getElementById("go");
+  var shot = document.getElementById("shot");
+  var log = document.getElementById("log");
+  var bar = document.getElementById("bar");
+  var barFill = bar.querySelector("i");
+  var input = document.getElementById("file");
+  var drop = document.getElementById("drop");
+  var changeLink = document.getElementById("change");
+  var change2 = document.getElementById("change2");
+  var errBox = document.getElementById("err");
+  var errMsg = document.getElementById("errmsg");
+  var mirrorEl = document.getElementById("mirror");
+  var veiltxt = document.getElementById("veiltxt");
+  var veilsub = document.getElementById("veilsub");
+
+  var patch = null, busy = false, mirrorShown = false, prefix = "";
+
+  function say(m) { prefix = m || ""; log.textContent = prefix; }
+  function prog(p) {
+    if (p === null) { bar.classList.remove("on"); barFill.style.width = "0"; return; }
+    p = Math.max(0, Math.min(100, Math.round(p)));
+    bar.classList.add("on"); barFill.style.width = p + "%";
+    log.textContent = prefix + " " + p + "%";
+  }
+  function veil(txt, sub) {
+    document.body.classList.add("busy");
+    veiltxt.textContent = txt;
+    veilsub.textContent = sub || "";
+  }
+  function unveil() { document.body.classList.remove("busy"); }
+  function showErr(msg, hint) {
+    busy = false; go.removeAttribute("aria-disabled"); prog(null); unveil();
+    errMsg.textContent = "";
+    errMsg.appendChild(document.createTextNode(msg || "未知错误"));
+    if (hint) {
+      var d = document.createElement("div");
+      d.style.marginTop = "7px"; d.innerHTML = hint;
+      errMsg.appendChild(d);
+    }
+    errBox.classList.add("on");
+  }
+  function clearErr() { errBox.classList.remove("on"); }
+
+  function showMirrors() {
+    if (mirrorShown || !mirrorEl) return;
+    var any = false;
+    MIRRORS.forEach(function (m) {
+      var a = document.getElementById(m.el);
+      if (!a) return;
+      if (m.url) {
+        a.href = m.url;
+        if (m.code && !a.querySelector("small")) {
+          var s = document.createElement("small");
+          s.textContent = "提取码 " + m.code;
+          a.appendChild(s);
+        }
+        any = true;
+      } else { a.hidden = true; }
+    });
+    if (any) { mirrorEl.hidden = false; mirrorEl.classList.add("on"); mirrorShown = true; }
+  }
+
+  /* ---------- 补丁 ---------- */
+  function loadPatch() {
+    if (patch) return Promise.resolve(patch);
+    return fetch(PATCH_URL, { cache: "force-cache" })
+      .then(function (r) { if (!r.ok) throw new Error("补丁下载失败 " + r.status); return r.text(); })
+      .then(function (t) { patch = t.trim(); return patch; });
+  }
+  function splice(html, b64) {
+    var i = html.indexOf(MARK);
+    if (i < 0) throw new Error("这个文件里没有 App3D 资源，确认是 Messenger 中文版吗？");
+    var s = i + MARK.length, e = html.indexOf('"', s);
+    if (e < 0) throw new Error("文件结构异常");
+    if (e - s < 1000000) throw new Error("资源块长度异常，文件可能不完整");
+    return html.slice(0, s) + b64 + html.slice(e);
+  }
+
+  function fetchText(url) {
+    return fetch(url, { cache: "force-cache" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var total = Number(r.headers.get("content-length") || 0);
+      if (!r.body || !r.body.getReader || !total) {
+        return r.text().then(function (t) { prog(100); return t; });
+      }
+      var reader = r.body.getReader(), chunks = [], got = 0;
+      return (function pump() {
+        return reader.read().then(function (s) {
+          if (s.done) {
+            var buf = new Uint8Array(got), off = 0;
+            for (var i = 0; i < chunks.length; i++) { buf.set(chunks[i], off); off += chunks[i].length; }
+            prog(100);
+            return new TextDecoder("utf-8").decode(buf);
+          }
+          chunks.push(s.value); got += s.value.length;
+          prog(Math.round(got / total * 100));
+          return pump();
+        });
+      })();
+    });
+  }
+  function headOk(url) {
+    return fetch(url, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      if (!r.ok) return false;
+      var n = Number(r.headers.get("content-length") || 0);
+      return n > 1000000 || n === 0;
+    }).catch(function () { return false; });
+  }
+  function firstHead(list) {
+    var i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve(null);
+      var u = list[i++];
+      return headOk(u).then(function (ok) { return ok ? u : next(); });
+    }
+    return next();
+  }
+  function firstOk(list) {
+    var i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve(null);
+      var u = list[i++];
+      return fetchText(u).then(function (t) {
+        if (!t || t.length < 1000000) return next();
+        return t;
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+
+  /* ---------- 进游戏：整页跳转 ---------- */
+  function enter(ev) {
+    if (ev) ev.preventDefault();
+    if (busy) return;
+    busy = true; go.setAttribute("aria-disabled", "true"); clearErr();
+
+    firstHead(PATCHED_URLS).then(function (u) {
+      if (u) {
+        veil("正在下载游戏资源…", "首次约 30 秒，下过之后会快很多");
+        setTimeout(function () { location.href = u; }, 50);
+        return true;
+      }
+      veil("正在下载游戏资源…", "");
+      prog(0);
+      say("正在下载游戏文件…");
+      return firstOk(SRC_URLS).then(function (src) {
+        if (!src) throw new Error("服务器上没找到游戏文件");
+        veilsub.textContent = "正在打中文补丁…";
+        say("正在打中文补丁…");
+        return loadPatch().then(function (b64) {
+          var out = splice(src, b64);
+          location.replace(URL.createObjectURL(new Blob([out], { type: "text/html;charset=utf-8" })));
+        });
+      });
+    }).catch(function (e) {
+      var msg = e && e.message ? e.message : String(e);
+      say("");
+      showErr("没进去：" + msg, "可以从网盘下载 <b>Messenger中文版.html</b>，拖到上面的框里。");
+      drop.hidden = false; changeLink.hidden = false;
+      showMirrors();
+    });
+  }
+
+  /* ---------- 手动选文件（兜底） ---------- */
+  function handle(file) {
+    if (busy || !file) return;
+    busy = true; go.setAttribute("aria-disabled", "true"); clearErr();
+    drop.hidden = true;
+    veil("正在读取文件…", "");
+    var reader = new FileReader();
+    reader.onerror = function () { showErr("读取失败，文件可能已被移动"); };
+    reader.onload = function () {
+      var html = String(reader.result);
+      var i = html.indexOf(MARK);
+      if (i < 0) { showErr("这不是 Messenger 的 HTML 文件"); drop.hidden = false; return; }
+      var s = i + MARK.length, e = html.indexOf('"', s);
+      if (e - s > 2500000) {
+        veilsub.textContent = "正在打开…";
+        location.replace(URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" })));
+        return;
+      }
+      veilsub.textContent = "正在打中文补丁…";
+      loadPatch().then(function (b64) {
+        var out = splice(html, b64);
+        location.replace(URL.createObjectURL(new Blob([out], { type: "text/html;charset=utf-8" })));
+      }).catch(function (e2) {
+        showErr("补丁下载失败：" + (e2 && e2.message ? e2.message : e2), "检查一下网络，或者换个时间再试。");
+        drop.hidden = false;
+      });
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  go.addEventListener("click", enter);
+  go.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { enter(e); }
+  });
+  shot.addEventListener("click", enter);
+  changeLink.addEventListener("click", function (e) { e.stopPropagation(); input.click(); });
+  change2.addEventListener("click", function (e) { e.stopPropagation(); input.click(); });
+  input.addEventListener("change", function () {
+    var f = input.files && input.files[0];
+    if (f) handle(f);
+  });
+  ["dragenter", "dragover"].forEach(function (t) {
+    document.addEventListener(t, function (e) { e.preventDefault(); if (drop && !drop.hidden) drop.classList.add("hot"); });
+  });
+  document.addEventListener("dragleave", function () { if (drop) drop.classList.remove("hot"); });
+  document.addEventListener("drop", function (e) {
+    e.preventDefault();
+    if (drop) drop.classList.remove("hot");
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handle(f);
+  });
+})();
+</script>
+</body>
+</html>
