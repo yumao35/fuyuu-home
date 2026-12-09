@@ -1,40 +1,27 @@
 /* Messenger 分层资源 Service Worker
    策略：
-   - 分级资源（assets/*，文件名带内容哈希，不可变）→ 缓存优先，命中即秒回。
-   - game.html / index.html / cover → 先缓存后网络（stale-while-revalidate），
-     下过一次后再次进入立刻显示，同时后台悄悄更新。
-   目的：第一次进入只下载「首屏必需」那部分资源（约 7–8MB 就能出画面），
-   其余关卡资源按需流式加载；下过的所有东西都留在本地，第二次全程走缓存，秒进。 */
+   - 资源（assets/*，文件名带内容哈希，不可变）→ 缓存优先，命中即秒回；
+     没命中就正常下载，顺手存进缓存（不给首屏多加一次下载）。
+   - game.html / index.html / cover → 先给缓存，后台悄悄更新（stale-while-revalidate），
+     下过之后再来立刻显示。
 
-const VERSION = "msg-split-v1";
+   关键：install 里**不预取任何大文件**。以前预取 App3D（2MB）会和游戏自己的
+   首屏加载抢带宽，等于同一个文件下两遍，第一次进来反而更慢。
+   现在第一次只下当次真正要用的，下过的全留在本地，第二次全程走缓存。 */
+
+const VERSION = "msg-split-v2";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
 
-/* 安装时预取「进游戏立刻要用」的最小集合，让第二次进入零等待 */
-const PRECACHE = [
-  "./",
-  "./index.html",
-  "./game.html",
-  "./cover.jpg",
-  "./cover-800.jpg",
-  "./assets/webgl-CS4l6lxD.js",
-  "./assets/App3D-DwM1eiaC.js"
-];
-
 self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches.open(GAME_CACHE)
-      .then((c) => Promise.all(PRECACHE.map((u) =>
-        c.add(new Request(u, { cache: "reload" })).catch(() => {}))))
-      .then(() => self.skipWaiting())
-  );
+  e.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => (k.indexOf(VERSION) === 0 ? null : caches.delete(k))))
-    ).then(() => self.clients.claim())
+      Promise.all(keys.map((k) => (k.indexOf(VERSION) === 0 ? null : caches.delete(k)))))
+      .then(() => self.clients.claim())
   );
 });
 

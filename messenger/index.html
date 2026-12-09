@@ -666,24 +666,14 @@
     if (any) { mirrorEl.hidden = false; mirrorEl.classList.add("on"); mirrorShown = true; }
   }
 
-  /* ---------- Service Worker：把下过的资源留在本地 ---------- */
-  function ensureSW() {
-    if (!("serviceWorker" in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.register("sw.js", { scope: "./" })
-      .then(function () { return navigator.serviceWorker.ready; })
-      .then(function () { return true; })
-      .catch(function () { return false; });
+  /* ---------- Service Worker：后台预热缓存 ----------
+     只在后台注册，绝不 await：它要装、要激活，等它就是点按钮后干等十几秒。 */
+  function warmSW() {
+    if (!("serviceWorker" in navigator)) return;
+    try {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+    } catch (e) { /* 不支持就退化成普通加载 */ }
   }
-
-  /* 探测分层版是否就绪（game.html 存在且足够大） */
-  function gameReady() {
-    return fetch(GAME_URL, { method: "HEAD", cache: "no-store" }).then(function (r) {
-      if (!r.ok) return false;
-      return true;
-    }).catch(function () { return false; });
-  }
-
-  /* ---------- 旧单文件补丁兜底 ---------- */
   function loadPatch() {
     if (patch) return Promise.resolve(patch);
     return fetch(PATCH_URL, { cache: "force-cache" })
@@ -698,71 +688,16 @@
     if (e - s < 1000000) throw new Error("资源块长度异常，文件可能不完整");
     return html.slice(0, s) + b64 + html.slice(e);
   }
-  function fetchText(url) {
-    return fetch(url, { cache: "force-cache" }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.text();
-    });
-  }
-  function firstOk(list) {
-    var i = 0;
-    function next() {
-      if (i >= list.length) return Promise.resolve(null);
-      var u = list[i++];
-      return fetchText(u).then(function (t) { if (!t || t.length < 1000000) return next(); return t; })
-        .catch(function () { return next(); });
-    }
-    return next();
-  }
-  function firstOkHtml(list) {
-    var i = 0;
-    function next() {
-      if (i >= list.length) return Promise.resolve(null);
-      var u = list[i++];
-      return fetch(u, { method: "HEAD", cache: "no-store" }).then(function (r) {
-        if (!r.ok) return next();
-        var n = Number(r.headers.get("content-length") || 0);
-        return (n > 1000000 || n === 0) ? u : next();
-      }).catch(function () { return next(); });
-    }
-    return next();
-  }
-
-  /* ---------- 进游戏：优先分层版（跳转 + SW 缓存），退而求其次整包 ---------- */
+  /* ---------- 进游戏：直接跳分层版，SW 在后台慢慢预热 ---------- */
   function enter(ev) {
     if (ev) ev.preventDefault();
     if (busy) return;
     busy = true; go.setAttribute("aria-disabled", "true"); syncGo2(); clearErr();
-    veil("正在进入游戏…", "首次会把常用资源存到本地，之后再来秒开");
+    veil("正在进入游戏…", "首次进来的资源会存到本地，以后再开就快了");
 
-    ensureSW().then(function () {
-      return gameReady();
-    }).then(function (ok) {
-      if (ok) {
-        /* 分层版就绪：直接跳转，资源由 game.html 按需加载、SW 缓存 */
-        location.href = GAME_URL;
-        return;
-      }
-      /* 否则退回旧整包逻辑 */
-      return firstOkHtml(PATCHED_URLS).then(function (u) {
-        if (u) { location.href = u; return; }
-        return firstOk(SRC_URLS).then(function (src) {
-          if (!src) throw new Error("服务器上没找到游戏文件");
-          veilsub.textContent = "正在打中文补丁…";
-          return loadPatch().then(function (b64) {
-            var out = splice(src, b64);
-            location.replace(URL.createObjectURL(new Blob([out], { type: "text/html;charset=utf-8" })));
-          });
-        });
-      });
-    }).catch(function (e) {
-      var msg = e && e.message ? e.message : String(e);
-      say("");
-      busy = false; go.removeAttribute("aria-disabled"); syncGo2();
-      showErr("没进去：" + msg, "可以从网盘下载 <b>Messenger中文版.html</b>，拖到上面的框里。");
-      drop.hidden = false; changeLink.hidden = false;
-      showMirrors();
-    });
+    /* 直接跳。SW 只是在后台先装好，不等它。 */
+    warmSW();
+    location.href = GAME_URL;
   }
 
   /* ---------- 手动选文件（兜底） ---------- */
