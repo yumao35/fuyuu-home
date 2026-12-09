@@ -49,21 +49,32 @@
 </style>
 <!-- ma:begin (mobile-adapt host layer: css) -->
 <style id="ma-css">
-/* 横屏提醒：只是个提示条，盖不住画面、不吃点击，横过来自己消失 */
+/* 横屏提醒：竖着拿时在顶部弹一颗小药丸，6 秒后自己淡出。
+   只是提醒 —— 不遮画面、不锁滚动、不吃点击，横过来立刻消失。
+   元素常驻在布局里，只用 opacity/visibility 切换显隐，淡入淡出才动得起来；
+   「什么时候收」交给 JS 的 setTimeout —— 游戏主线程忙时 CSS 动画时钟会被挤慢，
+   挂在动画上的定时淡出容易迟迟不落地。 */
 #ma-rotate-gate { display: none; }
 
 @media (orientation: portrait) and (pointer: coarse) {
-  #ma-rotate-gate.on {
+  #ma-rotate-gate {
     display: flex; position: fixed; z-index: 2147483000;
-    left: 50%; transform: translateX(-50%);
-    top: calc(env(safe-area-inset-top) + 12px);
+    left: 50%; top: calc(env(safe-area-inset-top) + 12px);
     align-items: center; gap: 9px;
     padding: 7px 14px 7px 9px; border-radius: 999px;
     background: rgba(20, 56, 58, .88); color: #eafaf5;
     font: 13px/1.25 "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
     white-space: nowrap; pointer-events: none;
     box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
-    opacity: 0; animation: ma-gate-in .32s ease-out forwards;
+    opacity: 0; visibility: hidden;
+    transform: translateX(-50%) translateY(-7px);
+    transition: opacity .28s ease-out, transform .28s ease-out,
+                visibility 0s linear .28s;
+  }
+  #ma-rotate-gate.on {
+    opacity: 1; visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    transition: opacity .28s ease-out, transform .28s ease-out, visibility 0s;
   }
   #ma-rotate-gate .ma-phone {
     width: 15px; height: 24px; border: 2px solid #eafaf5; border-radius: 4px;
@@ -74,14 +85,14 @@
     content: ""; position: absolute; left: 50%; bottom: 2px; width: 6px; height: 1.5px;
     margin-left: -3px; border-radius: 1px; background: #eafaf5;
   }
-  @keyframes ma-gate-in { to { opacity: 1; } }
-  @keyframes ma-rotate {
-    0%, 28% { transform: rotate(0deg); }
-    62%, 100% { transform: rotate(90deg); }
-  }
+}
+@keyframes ma-rotate {
+  0%, 28% { transform: rotate(0deg); }
+  62%, 100% { transform: rotate(90deg); }
 }
 </style>
 <!-- ma:end (mobile-adapt host layer: css) -->
+
 </head>
 <body>
 <noscript>需要启用 JavaScript 才能运行 Messenger 单文件离线版。</noscript>
@@ -191,51 +202,81 @@
 <script type="module" src="./assets/webgl-CS4l6lxD.js"></script>
 <!-- ma:begin (mobile-adapt host layer: js) -->
 <script id="ma-js">
-/* 横屏提醒：提示 6 秒自己收，旋转后重来；不遮画面、不锁滚动、不拦点击 */
+/* 横屏提醒：竖屏时在顶部弹一颗小药丸，6 秒后自己收。
+   只是提醒 —— 不遮画面、不锁滚动、不拦点击，横过来立刻消失。 */
 (function () {
   var gate = document.getElementById("ma-rotate-gate");
   if (!gate) {
     gate = document.createElement("div");
     gate.id = "ma-rotate-gate";
-    gate.setAttribute("aria-hidden", "true");
     gate.innerHTML = '<div class="ma-phone"></div><span>横过来看更完整</span>';
     document.body.appendChild(gate);
   }
-  var mq = null;
-  try { mq = window.matchMedia("(orientation: portrait)"); } catch (e) {}
-  var coarse = false;
-  try { coarse = window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
 
-  function portrait() {
-    if (mq) return mq.matches;
+  var mqPortrait = null, mqCoarse = null, mqNoHover = null;
+  try { mqPortrait = window.matchMedia("(orientation: portrait)"); } catch (e) {}
+  try { mqCoarse = window.matchMedia("(pointer: coarse)"); } catch (e) {}
+  try { mqNoHover = window.matchMedia("(hover: none)"); } catch (e) {}
+
+  /* 每回现读 —— 页面刚开始导航时浏览器可能还报不出 coarse，
+     若只在启动时读一次就把 false 记死，提示条永远不弹。 */
+  function isPortrait() {
+    if (mqPortrait) return mqPortrait.matches;
     return window.innerHeight > window.innerWidth;
   }
+  function isTouch() {
+    try {
+      if (mqCoarse && mqCoarse.matches) return true;
+      if (mqNoHover && mqNoHover.matches) return true;
+    } catch (e) {}
+    if (navigator.maxTouchPoints > 0) return true;
+    return false;
+  }
+
   var timer = null, resting = false;
 
   function hide() {
     gate.classList.remove("on");
     gate.setAttribute("aria-hidden", "true");
+    /* 淡出只负责好看，「确实收掉」不交给动画 —— 主线程一忙，
+       transition 的结束回调可能等不到，提示条就会停在半透明假装没退。
+       这里过一小会儿直接把 display 关掉，万无一失。 */
+    clearTimeout(cleanup);
+    cleanup = setTimeout(function () {
+      if (!gate.classList.contains("on")) gate.style.display = "none";
+    }, 420);
   }
-  function sync(force) {
-    /* 一次性关掉的，本轮竖屏就不再弹；转回横屏再来时重新计 */
-    if (force) resting = false;
-    var p = portrait();
-    if (!p) { resting = false; clearTimeout(timer); timer = null; hide(); return; }
-    if (!coarse) { hide(); return; }
-    if (resting) { hide(); return; }
-    /* 显示中就别重开计时——手机的 visualViewport 会反复 resize，
-       每次 reset 都会把 6 秒往后推，结果提示条赖着不走。 */
+  var cleanup = null;
+
+  function sync() {
+    if (!isPortrait()) {
+      /* 转回横屏：这一轮到此结束，下次再竖起来重新提示 */
+      resting = false;
+      clearTimeout(timer); timer = null;
+      hide();
+      return;
+    }
+    if (!isTouch() || resting) { hide(); return; }
+    /* 正在显示就别重开计时。手机的 visualViewport 会连发 resize，
+       每回重置会把 6 秒无限往后推，提示条就赖着不走了。 */
     if (timer) return;
+    gate.style.display = "";
+    clearTimeout(cleanup);
     gate.classList.add("on");
     gate.setAttribute("aria-hidden", "false");
-    timer = setTimeout(function () { timer = null; resting = true; hide(); }, 6000);
+    timer = setTimeout(function () {
+      timer = null; resting = true; hide();
+    }, 6000);
   }
 
-  window.addEventListener("resize", function () { sync(false); }, { passive: true });
-  window.addEventListener("orientationchange", function () { setTimeout(function () { sync(false); }, 150); }, { passive: true });
-  if (mq && mq.addEventListener) mq.addEventListener("change", function () { sync(false); });
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { sync(false); }, { passive: true });
-  sync(true);
+  window.addEventListener("resize", sync, { passive: true });
+  window.addEventListener("orientationchange", function () { setTimeout(sync, 180); }, { passive: true });
+  if (mqPortrait && mqPortrait.addEventListener) mqPortrait.addEventListener("change", sync);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", sync, { passive: true });
+  sync();
+  /* 刚进来时媒体查询可能还没坐实，补两次检查 */
+  setTimeout(sync, 250);
+  setTimeout(sync, 900);
 
   /* 手机 Chrome 上 navigator.getGamepads() 可能不是真数组，引擎里 .find 会抛错，
      每帧 prerender 都炸一次。这里补成真数组，别让引擎的渲染循环被带崩。 */
@@ -253,5 +294,6 @@
 })();
 </script>
 <!-- ma:end (mobile-adapt host layer: js) -->
+
 </body>
 </html>
