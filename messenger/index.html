@@ -693,12 +693,43 @@
     if (ev) ev.preventDefault();
     if (busy) return;
     busy = true; go.setAttribute("aria-disabled", "true"); syncGo2(); clearErr();
-    veil("正在进入游戏…", "首次进来的资源会存到本地，以后再开就快了");
+    var ready = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    veil(ready ? "正在进入游戏…" : "正在进入游戏…",
+         ready ? "资源已缓存在本地，正在打开" : "首次进来会把资源存到本地，之后秒开");
 
     /* 直接跳。SW 只是在后台先装好，不等它。 */
     warmSW();
     location.href = GAME_URL;
   }
+
+  /* ---------- 页面一打开就装 SW（不等用户点） ----------
+     SW 的 install 会顺手把引擎两个脚本拉进缓存，用户在落地页看封面的
+     这几秒就把大头下完了；点"开始游戏"时引擎已在本地，进游戏快一截。 */
+  (function bootSW() {
+    if (!("serviceWorker" in navigator)) return;
+    try {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+    } catch (e) {}
+  })();
+
+  /* ---------- 空闲时预热两份关键脚本，点进游戏时就不用现下 ----------
+     只预取关键的 JS（gzip 后约 0.6MB），且排在最闲的时机：
+     用户在本页停留期间就把引擎拿到手，进游戏少等一大截。 */
+  (function prewarm() {
+    if (!("serviceWorker" in navigator)) return;
+    var urls = ["./assets/webgl-CS4l6lxD.js", "./assets/App3D-DwM1eiaC.js"];
+    function kick() {
+      urls.forEach(function (u) {
+        try { fetch(u, { cache: "force-cache", credentials: "same-origin" }).catch(function () {}); } catch (e) {}
+      });
+    }
+    if (navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(function () {
+        if (window.requestIdleCallback) requestIdleCallback(kick, { timeout: 3000 });
+        else setTimeout(kick, 1200);
+      }).catch(function () {});
+    }
+  })();
 
   /* ---------- 手动选文件（兜底） ---------- */
   function handle(file) {

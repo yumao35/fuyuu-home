@@ -106,15 +106,54 @@
 (function(){
   var veil=document.getElementById("boot-veil"),fill=document.getElementById("bv-fill"),sub=document.getElementById("bv-sub");
   var start=Date.now();
+  /* 判据（实测得来，别再改回老写法）：
+     1) 引擎开机先建 17 个 300x150 的隐藏占位 canvas —— "有 canvas 就算好"是错的；
+     2) 真画布的 clientWidth/clientHeight 被引擎压成几十像素（它用 transform 把图集摆位），
+        —— "clientWidth>100"永远不成立，会一直挂到兜底变白屏；
+     3) 唯一可靠的信号是画布的 width/height 属性：占位恒为 300x150，真画布 >=1536x684。
+     阶段：引擎自己的 #loader 还在 = 资源加载中（按已完成请求数报真实进度）；
+           #loader 消失 = 资源就绪，正在生成小镇（最吃 CPU 的一段，首访最久）。 */
+  var lastMsg="";
+  function realCanvas(){
+    var cs=document.querySelectorAll("canvas");
+    for(var i=0;i<cs.length;i++){ if(cs[i].width>=500&&cs[i].height>=280) return true; }
+    return false;
+  }
+  function engineLoader(){ return !!document.getElementById("loader"); }
+  function assetDone(){
+    var n=0,es=performance.getEntriesByType("resource");
+    for(var i=0;i<es.length;i++){ if(es[i].name.indexOf("/assets/")>=0) n++; }
+    return n;
+  }
+  var fromCache=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+  function say(m){ if(lastMsg!==m){ lastMsg=m; sub.textContent=m; } }
   var iv=setInterval(function(){
-    var c=document.querySelector("canvas");
-    if(c){ clearInterval(iv); fill.style.width="100%";
-      setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},600);},150);
-    } else { var el=(Date.now()-start)/1000;
-      fill.style.width=Math.min(92,Math.round(el/6*100))+"%";
-      sub.textContent=el>3?"首次加载资源中…":"正在加载…"; }
-  },120);
-  setTimeout(function(){if(!veil.classList.contains("hide")){veil.classList.add("hide");setTimeout(function(){veil.remove();},600);}},25000);
+    var el=(Date.now()-start)/1000;
+    if(realCanvas()){
+      clearInterval(iv); fill.style.width="100%"; say("准备完成");
+      setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},620);},160);
+      return;
+    }
+    var p,m;
+    if(engineLoader()){
+      /* 引擎的 #loader 还在 = 资源没齐。用已完成的可数资源推算，封顶 68%，
+         剩下的留给后面的世界生成，免得进度条早早顶死又停住。 */
+      var d=assetDone();
+      p=Math.min(68,6+Math.round(d*0.42));
+      m=(fromCache?"从本地缓存读取资源… ":"首次下载游戏资源… ")+p+"%";
+    } else {
+      /* 资源已就绪，这一段是 CPU 在生成小镇/编译着色器，看不出来但一直在跑 */
+      p=Math.min(97,70+Math.round((el-2)*2.2));
+      m="资源就绪，正在生成小镇… "+p+"%";
+    }
+    fill.style.width=p+"%"; say(m);
+  },140);
+  /* 兜底：只换提示，绝不偷偷撤遮罩（撤掉就是用户看到的白屏+干等） */
+  setTimeout(function(){
+    var v=document.getElementById("boot-veil");
+    if(!v) return;
+    sub.innerHTML='这次生成得比平常久。<br><a href="javascript:location.reload()" style="color:#3f7c72;text-decoration:underline">刷新页面重试</a>';
+  },90000);
 })();
 </script>
 
