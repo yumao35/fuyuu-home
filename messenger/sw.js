@@ -13,24 +13,11 @@ const VERSION = "msg-split-v2";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
 
-/* 首次装好 SW 时顺手把"必用核心"拉进缓存。
-   只拉真正首屏要的两个脚本（webgl 引导 4KB + 引擎 App3D，gzip 后约 0.6MB），
-   不预取音频/贴图那些大件——那些按需下、下过就留。
-   这样从落地页点进来的第一次，引擎已经在缓存里，不用再等网络。 */
-const CORE = ["./assets/webgl-CS4l6lxD.js", "./assets/App3D-DwM1eiaC.js"];
-
+/* install 里不预取任何文件：预取会和页面自己的首屏加载抢同一条连接，
+   实测把引擎脚本的下载从 1.5s 拖到 16s。落地页的"空闲预热"已经覆盖了这一需求，
+   且排在全页加载完之后才动手，不吃首屏带宽。 */
 self.addEventListener("install", (e) => {
-  e.waitUntil(
-    self.skipWaiting().then(() =>
-      caches.open(ASSET_CACHE).then((cache) =>
-        Promise.all(CORE.map((u) =>
-          cache.match(u, { ignoreSearch: true }).then((hit) =>
-            hit || fetch(u).then((r) => { if (r && r.ok) return cache.put(u, r.clone()); }).catch(() => {})
-          )
-        ))
-      ).catch(() => {})
-    )
-  );
+  e.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (e) => {
