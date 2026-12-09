@@ -113,12 +113,13 @@
      3) 唯一可靠的信号是画布的 width/height 属性：占位恒为 300x150，真画布 >=1536x684。
      阶段：引擎自己的 #loader 还在 = 资源加载中（按已完成请求数报真实进度）；
            #loader 消失 = 资源就绪，正在生成小镇（最吃 CPU 的一段，首访最久）。 */
-  var lastMsg="";
+  var lastMsg="", phase=0;   /* 0=启动引擎 1=取资源 2=生成世界，只进不退 */
   function realCanvas(){
     var cs=document.querySelectorAll("canvas");
     for(var i=0;i<cs.length;i++){ if(cs[i].width>=500&&cs[i].height>=280) return true; }
     return false;
   }
+  function engineStarted(){ return !!document.getElementById("app") || !!document.getElementById("loader"); }
   function engineLoader(){ return !!document.getElementById("loader"); }
   function assetDone(){
     var n=0,es=performance.getEntriesByType("resource");
@@ -134,15 +135,19 @@
       setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},620);},160);
       return;
     }
+    /* 阶段只进不退：引擎建 #loader 有先后，别让它在前几秒报出"已在生成" */
+    if(engineLoader()) phase=1;
+    else if(phase===1) phase=2;
     var p,m;
-    if(engineLoader()){
-      /* 引擎的 #loader 还在 = 资源没齐。用已完成的可数资源推算，封顶 68%，
-         剩下的留给后面的世界生成，免得进度条早早顶死又停住。 */
+    if(phase===0){
+      /* 引擎脚本还在路上/刚起头，先给个慢慢爬的头段，免得进度条一动不动 */
+      p=Math.min(28,4+Math.round(el*6));
+      m=(fromCache?"正在启动引擎… ":"正在下载引擎… ")+p+"%";
+    } else if(phase===1){
       var d=assetDone();
-      p=Math.min(68,6+Math.round(d*0.42));
+      p=Math.min(68,28+Math.round(d*0.4));
       m=(fromCache?"从本地缓存读取资源… ":"首次下载游戏资源… ")+p+"%";
     } else {
-      /* 资源已就绪，这一段是 CPU 在生成小镇/编译着色器，看不出来但一直在跑 */
       p=Math.min(97,70+Math.round((el-2)*2.2));
       m="资源就绪，正在生成小镇… "+p+"%";
     }
