@@ -121,21 +121,23 @@
   }
   function engineStarted(){ return !!document.getElementById("app") || !!document.getElementById("loader"); }
   function engineLoader(){ return !!document.getElementById("loader"); }
-  /* 开头数一次本地已经存了多少资源，决定文案是"首次下载"还是"本地读取"。
-     注意别用 performance 的 transferSize 判断：资源是 SW 回给页面的，
-     在页面这边一律记成 0，根本分不出网络和缓存。 */
+  /* 文案要说实话：上次玩完时把"存了多少条资源"记下来，这次一开头就能读到。
+     不能现查 caches——它是异步的，等它回来资源早灌进去几十条了，
+     那样首访也会被认成"重温"。 */
   var cached=-1;
-  try{
-    caches.keys().then(function(ks){
-      return Promise.all(ks.map(function(k){
-        return caches.open(k).then(function(c){ return c.keys(); });
-      }));
-    }).then(function(lists){
-      var n=0;
-      lists.forEach(function(a){ n+=a.length; });
-      cached=n;
-    }).catch(function(){});
-  }catch(e){}
+  try{ cached=parseInt(localStorage.getItem("msg-assets")||"-1",10); }catch(e){}
+  if(isNaN(cached)) cached=-1;
+  function countAll(){
+    try{
+      return caches.keys().then(function(ks){
+        return Promise.all(ks.map(function(k){
+          return caches.open(k).then(function(c){ return c.keys(); });
+        }));
+      }).then(function(lists){
+        var n=0; lists.forEach(function(a){ n+=a.length; }); return n;
+      }).catch(function(){ return -1; });
+    }catch(e){ return Promise.resolve(-1); }
+  }
   function assetDone(){
     var n=0,es=performance.getEntriesByType("resource");
     for(var i=0;i<es.length;i++){ if(es[i].name.indexOf("/assets/")>=0) n++; }
@@ -146,6 +148,7 @@
     var el=(Date.now()-start)/1000;
     if(realCanvas()){
       clearInterval(iv); fill.style.width="100%"; say("准备完成");
+      countAll().then(function(n){ try{ localStorage.setItem("msg-assets",String(n)); }catch(e){} });
       setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},620);},160);
       return;
     }
