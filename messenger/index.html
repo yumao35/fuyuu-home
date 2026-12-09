@@ -688,18 +688,34 @@
     if (e - s < 1000000) throw new Error("资源块长度异常，文件可能不完整");
     return html.slice(0, s) + b64 + html.slice(e);
   }
-  /* ---------- 进游戏：直接跳分层版，SW 在后台慢慢预热 ---------- */
+  /* ---------- 进游戏：先确保 SW 已在跑，再跳 ----------
+     不 await SW 的话，game.html 里那 100 多个资源是绕过 SW 直接打 GitHub Pages 的，
+     而那条路国内常常 25 秒连一个文件都拿不回来（实测），用户就看到白屏干等。
+     SW 就绪后同一批资源走 CDN 镜像，2MB 主程序 2.6 秒。等待上限 2.5 秒：
+     正常情况它早就装好了（落地页一打开就在装），只有极少见才真等。 */
   function enter(ev) {
     if (ev) ev.preventDefault();
     if (busy) return;
     busy = true; go.setAttribute("aria-disabled", "true"); syncGo2(); clearErr();
-    var ready = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-    veil(ready ? "正在进入游戏…" : "正在进入游戏…",
-         ready ? "资源已缓存在本地，正在打开" : "首次进来会把资源存到本地，之后秒开");
+    var ctl = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    veil("正在进入游戏…", ctl ? "资源已缓存在本地，正在打开" : "正在准备加速通道…");
 
-    /* 直接跳。SW 只是在后台先装好，不等它。 */
-    warmSW();
-    location.href = GAME_URL;
+    var jumped = false;
+    function jump() {
+      if (jumped) return; jumped = true;
+      location.href = GAME_URL;
+    }
+    var cap = setTimeout(jump, 2500);
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(function () {
+        clearTimeout(cap);
+        /* ready 只代表有存活的 worker；没 controller 说明这次首访还没接管，
+           下一跳的导航会被它接管，所以这里直接走。 */
+        jump();
+      }).catch(function () { clearTimeout(cap); jump(); });
+    } else {
+      clearTimeout(cap); jump();
+    }
   }
 
   /* ---------- 页面一打开就装 SW（不等用户点） ----------

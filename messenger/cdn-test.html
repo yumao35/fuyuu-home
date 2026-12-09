@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>cdn probe</title></head>
+<body style="font:13px monospace;background:#f6efdd;padding:20px">
+<pre id="o">start...</pre>
+<script>
+var o = document.getElementById("o"), lines = [];
+function log(s){ lines.push(s); o.textContent = lines.join("\n"); }
+(async function(){
+  if(!("serviceWorker" in navigator)) return log("no SW");
+  var t0 = Date.now();
+  var reg = await navigator.serviceWorker.register("sw.js?cdn=1", { scope: "./" });
+  await navigator.serviceWorker.ready;
+  log("sw ready " + (Date.now()-t0) + "ms controller=" + !!navigator.serviceWorker.controller);
+  // 首访还没被接管时，第一跳需要再导航一次；这里直接 reload 一次
+  if(!navigator.serviceWorker.controller && !sessionStorage.getItem("again")){
+    sessionStorage.setItem("again","1"); location.reload(); return;
+  }
+  var urls = ["assets/App3D-DwM1eiaC.js","assets/webgl-CS4l6lxD.js",
+              "assets/geometries/birds/1.drc","assets/images/ui/emojis/1.icon"];
+  for(const u of urls){
+    var s = Date.now();
+    try{
+      var r = await fetch(u, {cache:"no-store"});
+      var b = (await r.blob()).size;
+      log(u + " → " + r.status + " " + b + "B " + (Date.now()-s) + "ms");
+    }catch(e){ log(u + " → FAIL " + e.message + " " + (Date.now()-s) + "ms"); }
+  }
+  log("DONE " + (Date.now()-t0) + "ms total");
+  document.title = "done";
+})().catch(function(e){ log("ERR " + e); });
+</script>
+</body></html>

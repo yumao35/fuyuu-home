@@ -104,6 +104,7 @@
     <div class="bv-bar"><i id="bv-fill"></i></div>
   </div>
 </div>
+<div id="hint">轻点画面 · 全屏游玩</div>
 <style>
   #boot-veil{position:fixed;inset:0;z-index:99999;background:#f6efdd;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#241d18;transition:opacity .5s ease;}
   #boot-veil.hide{opacity:0;pointer-events:none;}
@@ -113,6 +114,9 @@
   #boot-veil .bv-title{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:.3em;margin-bottom:10px;}
   #boot-veil .bv-sub{font-size:13px;color:#5a4f45;letter-spacing:.05em;}
   #boot-veil .bv-bar{width:180px;height:5px;margin:16px auto 0;border-radius:99px;background:rgba(36,29,24,.12);overflow:hidden;}
+  #boot-veil .bv-hint{display:none}
+  #hint{position:fixed;left:0;right:0;bottom:18px;z-index:99998;text-align:center;font-size:13px;color:#eafaf5;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none;animation:bvh 2.2s ease-in-out infinite;}
+  @keyframes bvh{0%,100%{opacity:.35}50%{opacity:.9}}
   #boot-veil .bv-bar i{display:block;height:100%;width:0;background:#3f7c72;transition:width .25s ease;}
 </style>
 <script>
@@ -120,23 +124,24 @@
   var veil=document.getElementById("boot-veil"),fill=document.getElementById("bv-fill"),sub=document.getElementById("bv-sub");
   var start=Date.now();
   /* 判据（实测得来，别再改回老写法）：
-     1) 引擎开机先建 17 个 300x150 的隐藏占位 canvas —— "有 canvas 就算好"是错的；
+     1) 引擎开机先建十几个 300x150 的隐藏占位 canvas —— "有 canvas 就算好"是错的；
      2) 真画布的 clientWidth/clientHeight 被引擎压成几十像素（它用 transform 把图集摆位），
         —— "clientWidth>100"永远不成立，会一直挂到兜底变白屏；
-     3) 唯一可靠的信号是画布的 width/height 属性：占位恒为 300x150，真画布 >=1536x684。
-     阶段：引擎自己的 #loader 还在 = 资源加载中（按已完成请求数报真实进度）；
-           #loader 消失 = 资源就绪，正在生成小镇（最吃 CPU 的一段，首访最久）。 */
-  var lastMsg="", phase=0;   /* 0=启动引擎 1=取资源 2=生成世界，只进不退 */
+     3) 唯一可靠的信号是画布的 width/height 属性：占位恒为 300x150，真画布 1536x684。
+     —— 所以真画面判据 = 宽>=600 且 高>=300 且 display 不是 none。 */
+  var lastMsg="", phase=0;   /* 0=启动引擎 1=取资源 2=生成世界 */
   function realCanvas(){
     var cs=document.querySelectorAll("canvas");
-    for(var i=0;i<cs.length;i++){ if(cs[i].width>=500&&cs[i].height>=280) return true; }
+    for(var i=0;i<cs.length;i++){
+      if(cs[i].width>=600&&cs[i].height>=300){
+        var st=window.getComputedStyle(cs[i]);
+        if(st.display!=="none"&&st.visibility!=="hidden") return true;
+      }
+    }
     return false;
   }
-  function engineStarted(){ return !!document.getElementById("app") || !!document.getElementById("loader"); }
-  function engineLoader(){ return !!document.getElementById("loader"); }
-  /* 文案要说实话：上次玩完时把"存了多少条资源"记下来，这次一开头就能读到。
-     不能现查 caches——它是异步的，等它回来资源早灌进去几十条了，
-     那样首访也会被认成"重温"。 */
+  /* 上次玩完时把"存了多少条资源"记下来：这次一开头就能说是重温还是首访。
+     不能现查 caches——它是异步的，等它回来资源早灌进去几十条了。 */
   var cached=-1;
   try{ cached=parseInt(localStorage.getItem("msg-assets")||"-1",10); }catch(e){}
   if(isNaN(cached)) cached=-1;
@@ -151,43 +156,94 @@
       }).catch(function(){ return -1; });
     }catch(e){ return Promise.resolve(-1); }
   }
-  function assetDone(){
-    var n=0,es=performance.getEntriesByType("resource");
-    for(var i=0;i<es.length;i++){ if(es[i].name.indexOf("/assets/")>=0) n++; }
-    return n;
-  }
+  /* SW 真实计数：页面拿不到 SW 内部 fetch 的 performance，靠 SW 每缓存一个资源推一次。
+     总数页面无法预先知道（引擎要哪些资源取决于玩法路径），所以这里不编百分比，
+     只报"已经拿到几条"，进度条按对数渐近——看得出在动，又不假装快完了。 */
+  var swCount=0, lastCount=0, lastGrow=Date.now();
+  if(navigator.serviceWorker){ navigator.serviceWorker.addEventListener("message",function(e){
+    if(e.data&&e.data.type==="asset-progress"){
+      if(e.data.count!==swCount){ swCount=e.data.count; lastGrow=Date.now(); }
+    }
+  }); }
   function say(m){ if(lastMsg!==m){ lastMsg=m; sub.textContent=m; } }
   var iv=setInterval(function(){
     var el=(Date.now()-start)/1000;
     if(realCanvas()){
       clearInterval(iv); fill.style.width="100%"; say("准备完成");
       countAll().then(function(n){ try{ localStorage.setItem("msg-assets",String(n)); }catch(e){} });
-      setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},620);},160);
+      setTimeout(function(){veil.classList.add("hide");setTimeout(function(){veil.remove();},620);},120);
       return;
     }
-    /* 阶段只进不退：引擎建 #loader 有先后，别让它在前几秒报出"已在生成" */
-    if(engineLoader()) phase=1;
-    else if(phase===1) phase=2;
-    var p,m,d=assetDone();
-    var warm=cached>=60;             /* 本地已经存过一整套 = 以前玩过 */
+    var p,m;
+    var quiet=(Date.now()-lastGrow)/1000;   /* 资源多久没新增了 */
+    /* 阶段只进不退；进第二阶段要同时满足「拿到过资源」「1.6 秒没新增」「已开跑 3 秒」 */
+    if(phase===0&&(swCount>0||el>2.5)) phase=1;
+    if(phase===1&&swCount>6&&quiet>1.6&&el>3) phase=2;
+
     if(phase===0){
-      p=Math.min(28,4+Math.round(el*6));
-      m="正在启动引擎… "+p+"%";
+      p=Math.min(24,4+Math.round(el*5));
+      m="正在启动引擎…";
     } else if(phase===1){
-      p=Math.min(68,28+Math.round(d/108*40));
-      m=(warm?"从本地缓存读取资源… ":"首次下载游戏资源… ")+p+"%";
+      p=Math.min(72,24+Math.round(48*(1-Math.exp(-swCount/70))));
+      m=(cached>=60?"正在读取本地资源 · 已取 ":"正在下载资源 · 已取 ")+swCount+" 个";
     } else {
-      p=Math.min(97,70+Math.round((el-2)*2.2));
-      m="资源就绪，正在生成小镇… "+p+"%";
+      var grow=Math.min(1,(el-3)/45);
+      p=Math.min(94,72+Math.round(22*grow));
+      m="资源就绪，正在搭建小镇…";
     }
+    if(swCount!==lastCount){ lastCount=swCount; }
     fill.style.width=p+"%"; say(m);
-  },140);
-  /* 兜底：只换提示，绝不偷偷撤遮罩（撤掉就是用户看到的白屏+干等） */
+  },150);
+  /* 兜底：只换提示，绝不偷偷撤遮罩 */
   setTimeout(function(){
     var v=document.getElementById("boot-veil");
     if(!v) return;
-    sub.innerHTML='这次生成得比平常久。<br><a href="javascript:location.reload()" style="color:#3f7c72;text-decoration:underline">刷新页面重试</a>';
+    sub.innerHTML='这次比平常久。<br><a href="javascript:location.reload()" style="color:#3f7c72;text-decoration:underline">刷新重试</a>';
   },90000);
+
+  /* ---------- 全屏 + 锁横屏（学钓鱼时光） ----------
+     浏览器只允许在用户手势的同步路径里进全屏，所以挂第一次点屏。
+     六段退让，失败只留一句提示，绝不拦点击。 */
+  function isFull(){ return !!document.fullscreenElement||!!document.webkitFullscreenElement; }
+  function reqFS(){
+    var d=document.documentElement;
+    var tries=[function(){return d.requestFullscreen&&d.requestFullscreen({navigationUI:"hide"});},
+               function(){return d.requestFullscreen&&d.requestFullscreen();},
+               function(){return d.webkitRequestFullscreen&&d.webkitRequestFullscreen();},
+               function(){return d.webkitRequestFullscreen&&d.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);},
+               function(){return d.mozRequestFullScreen&&d.mozRequestFullScreen();}];
+    for(var i=0;i<tries.length;i++){ try{ var r=tries[i](); if(r&&r.catch) r.catch(function(){}); if(r!==false) return true; }catch(e){} }
+    return false;
+  }
+  function lockLand(){
+    try{
+      if(screen.orientation&&screen.orientation.lock) return screen.orientation.lock("landscape").catch(function(){});
+      if(screen.lockOrientation) return Promise.resolve(screen.lockOrientation("landscape"));
+    }catch(e){}
+    return Promise.resolve(false);
+  }
+  var hintEl = document.getElementById("hint");
+  function updateHint(){
+    if(!hintEl) return;
+    hintEl.textContent = isFull() ? "已进入全屏 · 轻点可退出" : "轻点画面 · 全屏游玩";
+  }
+  function goFS(){
+    if(isFull()) { lockLand(); return; }
+    if(reqFS()){ setTimeout(lockLand,60); }
+    updateHint();
+  }
+  /* 全屏状态自己会变（用户按 ESC / 系统手势退出），跟不上就会一直写着「已进入全屏」。 */
+  ["fullscreenchange","webkitfullscreenchange","mozfullscreenchange"].forEach(function(t){
+    document.addEventListener(t,function(){ updateHint(); },{passive:true});
+  });
+  updateHint();
+  var armed=false;
+  function arm(){
+    if(armed) return; armed=true;
+    goFS();
+  }
+  document.addEventListener("pointerdown",arm,{capture:true,passive:true});
+  document.addEventListener("touchstart",arm,{capture:true,passive:true});
 })();
 </script>
 
