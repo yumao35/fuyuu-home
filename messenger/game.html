@@ -121,16 +121,25 @@
   }
   function engineStarted(){ return !!document.getElementById("app") || !!document.getElementById("loader"); }
   function engineLoader(){ return !!document.getElementById("loader"); }
-  /* 统计已完成请求里 /assets/ 的有多少条是从本地缓存来的（transferSize=0），
-     和真正走网络的分开数。首访时引擎可能已由落地页预热进缓存，但音频/图这些
-     还是现下的——用"谁多"决定文案，别一概说"从本地缓存读取"骗人。 */
-  function assetStats(){
-    var net=0,hit=0,es=performance.getEntriesByType("resource");
-    for(var i=0;i<es.length;i++){
-      if(es[i].name.indexOf("/assets/")<0) continue;
-      if((es[i].transferSize||0)===0) hit++; else net++;
-    }
-    return {net:net,hit:hit,total:net+hit};
+  /* 开头数一次本地已经存了多少资源，决定文案是"首次下载"还是"本地读取"。
+     注意别用 performance 的 transferSize 判断：资源是 SW 回给页面的，
+     在页面这边一律记成 0，根本分不出网络和缓存。 */
+  var cached=-1;
+  try{
+    caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){
+        return caches.open(k).then(function(c){ return c.keys(); });
+      }));
+    }).then(function(lists){
+      var n=0;
+      lists.forEach(function(a){ n+=a.length; });
+      cached=n;
+    }).catch(function(){});
+  }catch(e){}
+  function assetDone(){
+    var n=0,es=performance.getEntriesByType("resource");
+    for(var i=0;i<es.length;i++){ if(es[i].name.indexOf("/assets/")>=0) n++; }
+    return n;
   }
   function say(m){ if(lastMsg!==m){ lastMsg=m; sub.textContent=m; } }
   var iv=setInterval(function(){
@@ -143,14 +152,14 @@
     /* 阶段只进不退：引擎建 #loader 有先后，别让它在前几秒报出"已在生成" */
     if(engineLoader()) phase=1;
     else if(phase===1) phase=2;
-    var p,m,st=assetStats();
+    var p,m,d=assetDone();
+    var warm=cached>=60;             /* 本地已经存过一整套 = 以前玩过 */
     if(phase===0){
       p=Math.min(28,4+Math.round(el*6));
       m="正在启动引擎… "+p+"%";
     } else if(phase===1){
-      /* 108 个资源是这套游戏首屏的真实条目数，按它给进度，别几秒就顶到 68 再干等 */
-      p=Math.min(68,28+Math.round(st.total/108*40));
-      m=(st.net>st.hit?"首次下载游戏资源… ":"从本地缓存读取资源… ")+p+"%";
+      p=Math.min(68,28+Math.round(d/108*40));
+      m=(warm?"从本地缓存读取资源… ":"首次下载游戏资源… ")+p+"%";
     } else {
       p=Math.min(97,70+Math.round((el-2)*2.2));
       m="资源就绪，正在生成小镇… "+p+"%";
