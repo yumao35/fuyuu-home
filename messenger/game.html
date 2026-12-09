@@ -255,7 +255,30 @@
   }
 })();
 </script>
-<script type="module" src="./assets/webgl-CS4l6lxD.js"></script>
+<script>
+/* 引擎脚本延迟到 SW 接管后再加载：
+   首访时静态 <script type="module"> 会在 SW 还没控制页面时就去直连源站要那 2MB，
+   国内那条路经常 40~50 秒都拿不回来（实测），用户就卡在遮罩上。
+   这里等 SW 就绪并 claim 之后再动态注入，请求就能走 CDN 镜像，3 秒左右。 */
+(function(){
+  var src = "./assets/webgl-CS4l6lxD.js";
+  var fired = false;
+  function boot(){
+    if (fired) return; fired = true;
+    var s = document.createElement("script");
+    s.type = "module";
+    s.src = src;
+    document.body.appendChild(s);
+  }
+  if (!("serviceWorker" in navigator)) { boot(); return; }
+  if (navigator.serviceWorker.controller) { boot(); return; }
+  var cap = setTimeout(boot, 2200);
+  navigator.serviceWorker.ready.then(function(){
+    if (navigator.serviceWorker.controller) { clearTimeout(cap); boot(); return; }
+    navigator.serviceWorker.addEventListener("controllerchange", function(){ clearTimeout(cap); boot(); });
+  }).catch(function(){ clearTimeout(cap); boot(); });
+})();
+</script>
 <!-- ma:begin (mobile-adapt host layer: js) -->
 <script id="ma-js">
 /* 横屏提醒：竖屏时在顶部弹一颗小药丸，6 秒后自己收。
