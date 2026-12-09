@@ -217,15 +217,18 @@
     gate.setAttribute("aria-hidden", "true");
   }
   function sync(force) {
-    /* 一次性手动关掉的，本轮竖屏就不再弹；转回横屏再来时重新计 */
+    /* 一次性关掉的，本轮竖屏就不再弹；转回横屏再来时重新计 */
     if (force) resting = false;
     var p = portrait();
-    if (!p) { resting = false; clearTimeout(timer); hide(); return; }
-    if (!coarse || resting) { hide(); return; }
+    if (!p) { resting = false; clearTimeout(timer); timer = null; hide(); return; }
+    if (!coarse) { hide(); return; }
+    if (resting) { hide(); return; }
+    /* 显示中就别重开计时——手机的 visualViewport 会反复 resize，
+       每次 reset 都会把 6 秒往后推，结果提示条赖着不走。 */
+    if (timer) return;
     gate.classList.add("on");
     gate.setAttribute("aria-hidden", "false");
-    clearTimeout(timer);
-    timer = setTimeout(function () { resting = true; hide(); }, 6000);
+    timer = setTimeout(function () { timer = null; resting = true; hide(); }, 6000);
   }
 
   window.addEventListener("resize", function () { sync(false); }, { passive: true });
