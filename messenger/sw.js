@@ -264,7 +264,9 @@ self.addEventListener("fetch", (event) => {
            HTML 是纯静态文件，CDN 镜像上有同一份，2 秒内就能拿到 —— 先问镜像，
            拿不到才回源站。 */
         if (!LOCAL) {
-          const m = await getFromMirror(url.pathname, 6000);
+          /* jsDelivr 按分支缓存 game.html 十几小时，刚 push 完镜像上还是旧壳；
+             资源文件名带 hash 无所谓，壳必须靠查询串换新，否则新访客拿到没预取的旧版。 */
+          const m = await getFromMirror(url.pathname + "?v=" + VERSION, 6000);
           if (m) {
             const buf = await m.arrayBuffer();
             const wrapped = new Response(buf, { status: 200, statusText: "OK", headers: { "content-type": "text/html; charset=utf-8" } });
