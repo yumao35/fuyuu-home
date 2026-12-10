@@ -92,10 +92,26 @@ function raceMirrors(pathname, ms) {
   });
 }
 
+/* 缓存里存过的响应可能是当时直接从 CDN 拿的，它的 url 就是 CDN 地址。
+   模块脚本拿它当 base 拼 new Worker(...)，就成了跨域 worker，浏览器拒绝。
+   命中时若发现不是同源地址，重新包一层把 url 抹掉。 */
+async function sameOriginCopy(res) {
+  const buf = await res.arrayBuffer();
+  return new Response(buf, { status: 200, statusText: "OK", headers: new Headers(res.headers) });
+}
+
 async function serveAsset(req, url) {
   const cache = await caches.open(ASSET_CACHE);
   const hit = await cache.match(req, { ignoreSearch: true });
-  if (hit) { noteServed(); return hit; }
+  if (hit) {
+    noteServed();
+    if (hit.url && hit.url.indexOf(self.location.origin) !== 0) {
+      const fixed = await sameOriginCopy(hit);
+      cache.put(req, await sameOriginCopy(fixed)).catch(() => {});
+      return fixed;
+    }
+    return hit;
+  }
 
   if (!LOCAL) {
     const res = await raceMirrors(url.pathname, CDN_TIMEOUT);
