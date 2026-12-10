@@ -8,7 +8,7 @@
    - activate 把上一版缓存里的资源整批迁移进新缓存再删旧缓存。
    - 每服务一个资源就向页面 postMessage 一次真实计数，页面据此显示进度。 */
 
-const VERSION = "msg-split-v6";
+const VERSION = "msg-split-v7";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
 const OLD_ASSET = /^msg-split-v\d+-asset$/;
