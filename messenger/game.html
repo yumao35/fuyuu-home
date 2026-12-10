@@ -256,6 +256,46 @@
 })();
 </script>
 <script>
+/* 资源并行预取（暖启动秒开的关键） -------------------------------
+   引擎是"按需一个一个要"的：2MB 主程序之后还要 planet.drc、basis_transcoder.wasm、
+   字体、音乐……冷机器实测光这几个就 14~19 秒一个，进度条趴在遮罩上就是它。
+   SW 会把上次服务过的路径记成清单（cache "*-paths" 里的 /__manifest），
+   页面拿到清单就**不等引擎**，先并行把资源灌进缓存；引擎真正要的时候直接命中。
+   8 路并发（再多会互相抢带宽，实测反而更慢），只在 SW 已经在控制页面时做。 */
+(function(){
+  var CONC = 8;
+  if (!("serviceWorker" in navigator)) return;
+  function ask(){
+    return new Promise(function(res){
+      var sw = navigator.serviceWorker.controller;
+      if (!sw) return res([]);
+      var ch = new MessageChannel();
+      var done = false;
+      var t = setTimeout(function(){ if(!done){done=true;res([]);} }, 1500);
+      ch.port1.onmessage = function(e){
+        if (done) return; done = true; clearTimeout(t);
+        res((e.data && e.data.list) || []);
+      };
+      sw.postMessage({ type: "get-manifest" }, [ch.port2]);
+    });
+  }
+  function prefetch(list){
+    if (!list.length) return;
+    var i = 0, running = 0, cached = 0;
+    function next(){
+      while (running < CONC && i < list.length){
+        var u = list[i++]; running++;
+        fetch(u, { cache: "force-cache" }).then(function(){ cached++; }, function(){}).then(function(){
+          running--; next();
+        });
+      }
+    }
+    next();
+  }
+  ask().then(prefetch);
+})();
+</script>
+<script>
 /* 引擎脚本延迟到 SW 接管后再加载：
    首访时静态 <script type="module"> 会在 SW 还没控制页面时就去直连源站要那 2MB，
    国内那条路经常 40~50 秒都拿不回来（实测），用户就卡在遮罩上。

@@ -8,10 +8,10 @@
    - activate 把上一版缓存里的资源整批迁移进新缓存再删旧缓存。
    - 每服务一个资源就向页面 postMessage 一次真实计数，页面据此显示进度。 */
 
-const VERSION = "msg-split-v7";
+const VERSION = "msg-split-v10";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
-const OLD_ASSET = /^msg-split-v\d+-asset$/;
+const OLD_ANY = /^msg-split-v\d+-(asset|game)$/;
 
 /* GitHub Pages（经 Cloudflare）直连国内只有几 KB/s、经常整页超时。
    多个 jsDelivr 边缘节点读同一个仓库，谁快用谁：
@@ -20,7 +20,6 @@ const OLD_ASSET = /^msg-split-v\d+-asset$/;
 const MIRRORS = [
   "https://gcore.jsdelivr.net/gh/yumao35/fuyuu-home@main",
   "https://testingcf.jsdelivr.net/gh/yumao35/fuyuu-home@main",
-  "https://gh-proxy.com/https://raw.githubusercontent.com/yumao35/fuyuu-home/main",
   "https://fastly.jsdelivr.net/gh/yumao35/fuyuu-home@main",
   "https://cdn.jsdelivr.net/gh/yumao35/fuyuu-home@main"
 ];
@@ -36,7 +35,9 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    const olds = keys.filter((k) => k !== ASSET_CACHE && k !== GAME_CACHE && OLD_ASSET.test(k));
+    /* 旧版的资源缓存**和壳缓存**都迁移过来。壳缓存若被丢掉，升级后第一次
+       进游戏又得从 GitHub Pages 慢慢拉 HTML —— 那正是暖启动还要 11 秒的原因。 */
+    const olds = keys.filter((k) => k !== ASSET_CACHE && k !== GAME_CACHE && OLD_ANY.test(k));
     if (olds.length) {
       const target = await caches.open(ASSET_CACHE);
       for (const k of olds) {
@@ -55,6 +56,10 @@ self.addEventListener("activate", (e) => {
   })());
 });
 
+function normalizePath(p) {
+  return p.replace(/\/{2,}/g, "/");
+}
+
 function isAsset(url) {
   return url.pathname.indexOf("/assets/") !== -1;
 }
@@ -67,30 +72,110 @@ function noteServed() {
   }).catch(() => {});
 }
 
-/* 竞速：所有镜像同时发，第一个 ok 的赢，其余的 abort 掉省带宽。
-   串行逐个试在 2MB 大文件上会 4 x 20 秒往下拖，用户就卡在遮罩上——这是之前实测的坑。 */
-function raceMirrors(pathname, ms) {
+/* 镜像选择：所有镜像并发竞速**只做一次**，之后整站都用赢家。
+   为什么不能每个资源都竞速：首屏引擎一口气要 100 多个文件，每个都开 4 路 =
+   400 个并发连接，互相抢带宽，单个 300KB 的 .drc 反而要 19 秒（实测）。
+   竞速只留给"还不知道谁快"的第一发，赢家记住后单发直取，速度立刻恢复正常。
+   赢家失败（超时/非 2xx）就清空重竞速。 */
+let winnerBase = null;
+const mirrorAlive = {};
+
+function raceAll(pathname, ms) {
   return new Promise((resolve) => {
     const ctrls = [];
     let settled = false;
     const finish = (value, winnerCtrl) => {
       if (settled) return;
       settled = true;
-      /* 只 abort 没赢的，赢家那一路的信号一 abort 会把响应体也掐断 */
       ctrls.forEach((c) => { if (c !== winnerCtrl) { try { c.abort(); } catch (e) {} } });
       resolve(value);
     };
     MIRRORS.forEach((base) => {
+      if (mirrorAlive[base] === false) return;
       const ctrl = new AbortController();
       ctrls.push(ctrl);
       const t = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms);
       fetch(base + pathname, { signal: ctrl.signal, mode: "cors", credentials: "omit" })
-        .then((r) => { clearTimeout(t); if (r && r.ok) finish(r, ctrl); })
+        .then((r) => {
+          clearTimeout(t);
+          if (r && r.ok) { finish({ res: r, base }, ctrl); }
+          else if (mirrorAlive[base] === undefined) mirrorAlive[base] = false;
+        })
         .catch(() => { clearTimeout(t); });
     });
     setTimeout(() => finish(null), ms + 500);
   });
 }
+
+async function fetchOne(base, pathname, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms);
+  try {
+    const r = await fetch(base + pathname, { signal: ctrl.signal, mode: "cors", credentials: "omit" });
+    clearTimeout(t);
+    return r && r.ok ? r : null;
+  } catch (e) { clearTimeout(t); return null; }
+}
+
+async function getFromMirror(pathname, ms) {
+  if (winnerBase) {
+    const r = await fetchOne(winnerBase, pathname, ms).catch(() => null);
+    if (r) return r;
+    winnerBase = null; /* 赢家这次失手，重竞速 */
+  }
+  const win = await raceAll(pathname, ms);
+  if (!win) return null;
+  winnerBase = win.base;
+  return win.res;
+}
+
+/* ---------- 资源清单（上次引擎要过哪些文件） ----------
+   引擎按它自己的顺序一个一个要资源：冷的机器上，2MB 主程序之后还要
+   planet.drc 19 秒、basis_transcoder.wasm 16 秒、字体 14 秒（实测）——
+   用户体感就是"一条进度条在遮罩上趴着不动"。
+   这里把"服务过的资源路径"记下来（存进一个 cache，持久化），下次进游戏
+   页面拿到清单就能**并行预取**，引擎真正要的时候多数已经在缓存里了。 */
+const PATH_CACHE = VERSION + "-paths";
+let pathSet = null;
+let flushTimer = 0;
+
+async function loadPaths() {
+  if (pathSet) return pathSet;
+  pathSet = new Set();
+  try {
+    const c = await caches.open(PATH_CACHE);
+    const r = await c.match("/__manifest");
+    if (r) (await r.json()).forEach((p) => pathSet.add(p));
+  } catch (e) {}
+  return pathSet;
+}
+
+function notePath(pathname) {
+  if (!pathname || pathname.charAt(0) !== "/") return;
+  if (!pathSet) { loadPaths().then(() => notePath(pathname)); return; }
+  if (pathSet.has(pathname)) return;
+  pathSet.add(pathname);
+  if (flushTimer) return;
+  flushTimer = setTimeout(async () => {
+    flushTimer = 0;
+    try {
+      const c = await caches.open(PATH_CACHE);
+      await c.put("/__manifest", new Response(JSON.stringify([...pathSet]), { headers: { "content-type": "application/json" } }));
+    } catch (e) {}
+  }, 2500);
+}
+
+self.addEventListener("message", (event) => {
+  const d = event.data || {};
+  const port = event.ports && event.ports[0];
+  if (d.type === "get-manifest") {
+    (async () => {
+      await loadPaths();
+      const list = [...pathSet].filter((x) => x.indexOf("/assets/") !== -1);
+      if (port) port.postMessage({ type: "manifest", list });
+    })();
+  }
+});
 
 /* 缓存里存过的响应可能是当时直接从 CDN 拿的，它的 url 就是 CDN 地址。
    模块脚本拿它当 base 拼 new Worker(...)，就成了跨域 worker，浏览器拒绝。
@@ -105,6 +190,7 @@ async function serveAsset(req, url) {
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) {
     noteServed();
+    notePath(url.pathname);
     if (hit.url && hit.url.indexOf(self.location.origin) !== 0) {
       const fixed = await sameOriginCopy(hit);
       cache.put(req, await sameOriginCopy(fixed)).catch(() => {});
@@ -114,7 +200,7 @@ async function serveAsset(req, url) {
   }
 
   if (!LOCAL) {
-    const res = await raceMirrors(url.pathname, CDN_TIMEOUT);
+    const res = await getFromMirror(url.pathname, CDN_TIMEOUT);
     if (res) {
       /* 必须重新包一层 Response，不能直接把 CDN 的响应丢回去。
          直接丢回去时模块的 import.meta.url 会变成 CDN 的绝对地址，引擎拿它拼
@@ -126,6 +212,7 @@ async function serveAsset(req, url) {
       const wrapped = new Response(buf, { status: 200, statusText: "OK", headers });
       cache.put(req, new Response(buf, { status: 200, statusText: "OK", headers })).catch(() => {});
       noteServed();
+      notePath(url.pathname);
       return wrapped;
     }
   }
@@ -151,19 +238,44 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (isAsset(url)) {
+    if (/\/\//.test(url.pathname)) url.pathname = normalizePath(url.pathname);
     event.respondWith(serveAsset(req, url));
     return;
   }
 
   const name = decodeURIComponent(url.pathname.split("/").pop() || "");
   if (name === "" || name === "index.html" || name === "game.html" || /^cover.*\.(jpg|png)$/.test(name)) {
+    /* 壳：缓存优先 + 后台静默更新（stale-while-revalidate）。
+       之前是网络优先，实测暖启动时光壳一个 HTML 就要 11~16 秒才从
+       GitHub Pages（经 Cloudflare）回来，遮罩上就卡着"正在启动引擎…"，
+       用户以为又要下载一遍。壳只有 20KB，缓存里那份先顶上，
+       同时后台拿新的写回缓存，下一次进来就是最新的。
+       改版时 SW 的 VERSION 会变，壳缓存跟着重建，不会出现"永远旧壳"。 */
     event.respondWith(
-      caches.open(GAME_CACHE).then((cache) =>
-        fetch(req).then((res) => {
+      caches.open(GAME_CACHE).then(async (cache) => {
+        const cached = await cache.match(req, { ignoreSearch: true });
+        const net = fetch(req).then((res) => {
           if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
           return res;
-        }).catch(() => cache.match(req, { ignoreSearch: true }).then((h) => h || Response.error()))
-      )
+        }).catch(() => null);
+        if (cached) { net; return cached; }
+        /* 缓存里没有（首访/刚升级）：GitHub Pages 经 Cloudflare 实测要 11~16 秒
+           才吐回一个 20KB 的壳，用户就卡在遮罩上看"正在启动引擎"。
+           HTML 是纯静态文件，CDN 镜像上有同一份，2 秒内就能拿到 —— 先问镜像，
+           拿不到才回源站。 */
+        if (!LOCAL) {
+          const m = await getFromMirror(url.pathname, 6000);
+          if (m) {
+            const buf = await m.arrayBuffer();
+            const wrapped = new Response(buf, { status: 200, statusText: "OK", headers: { "content-type": "text/html; charset=utf-8" } });
+            cache.put(req, new Response(buf, { status: 200, statusText: "OK", headers: { "content-type": "text/html; charset=utf-8" } })).catch(() => {});
+            net;
+            return wrapped;
+          }
+        }
+        const res = await net;
+        return res || Response.error();
+      })
     );
   }
 });
