@@ -100,9 +100,17 @@ async function serveAsset(req, url) {
   if (!LOCAL) {
     const res = await raceMirrors(url.pathname, CDN_TIMEOUT);
     if (res) {
-      cache.put(req, res.clone()).catch(() => {});
+      /* 必须重新包一层 Response，不能直接把 CDN 的响应丢回去。
+         直接丢回去时模块的 import.meta.url 会变成 CDN 的绝对地址，引擎拿它拼
+         new Worker(new URL("./glyphworker-*.js", import.meta.url))，就变成了
+         跨域 worker —— 浏览器直接拒绝（Failed to construct 'Worker'），画面再也出不来。
+         自己 new 一个 Response，它的 url 是空的，模块就按同源请求地址解析。 */
+      const buf = await res.arrayBuffer();
+      const headers = new Headers(res.headers);
+      const wrapped = new Response(buf, { status: 200, statusText: "OK", headers });
+      cache.put(req, new Response(buf, { status: 200, statusText: "OK", headers })).catch(() => {});
       noteServed();
-      return res;
+      return wrapped;
     }
   }
 
