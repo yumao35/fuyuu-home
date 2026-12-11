@@ -8,7 +8,7 @@
    - activate 把上一版缓存里的资源整批迁移进新缓存再删旧缓存。
    - 每服务一个资源就向页面 postMessage 一次真实计数，页面据此显示进度。 */
 
-const VERSION = "msg-split-v10";
+const VERSION = "msg-split-v11";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
 const OLD_ANY = /^msg-split-v\d+-(asset|game)$/;
@@ -17,6 +17,33 @@ const OLD_ANY = /^msg-split-v\d+-(asset|game)$/;
    多个 jsDelivr 边缘节点读同一个仓库，谁快用谁：
    实测同一个 2MB 的 App3D —— gcore 3.4s / testingcf 3.6s / ghproxy 3.7s / fastly 5.8s /
    主站 cdn.jsdelivr.net 22~44s（还常报 QUIC 错误，排最后当兜底）。 */
+/* ---------- 音频让路 ----------
+   引擎对音频是 fire-and-forget：实测把音频整体延后 4 秒，画面只晚 100ms。
+   但慢网下这 3.5MB 音频会和主程序抢带宽，代价巨大（1500kbps+2xCPU 实测）：
+     音频全放行  36.6s
+     音频压住    23.6s   ← 跟"音频全不加载"的 23.7s 一样
+     600kbps 时 78.9s → 47.5s
+   所以音频请求先压住，等页面报"真画面出来了"再一次性放行；
+   20 秒兜底，避免引擎万一 await 音频时把画面拖死。 */
+let audioOpen = false;
+const audioWaiters = [];
+function openAudio() {
+  if (audioOpen) return;
+  audioOpen = true;
+  const w = audioWaiters.splice(0);
+  w.forEach((fn) => { try { fn(); } catch (e) {} });
+}
+function audioGate() {
+  if (audioOpen) return Promise.resolve();
+  return new Promise((res) => {
+    audioWaiters.push(res);
+    setTimeout(res, 20000);
+  });
+}
+function isAudio(url) {
+  return url.pathname.indexOf("/assets/audio/") !== -1;
+}
+
 const MIRRORS = [
   "https://gcore.jsdelivr.net/gh/yumao35/fuyuu-home@main",
   "https://testingcf.jsdelivr.net/gh/yumao35/fuyuu-home@main",
@@ -168,6 +195,7 @@ function notePath(pathname) {
 self.addEventListener("message", (event) => {
   const d = event.data || {};
   const port = event.ports && event.ports[0];
+  if (d.type === "open-audio") { openAudio(); return; }
   if (d.type === "get-manifest") {
     (async () => {
       await loadPaths();
@@ -188,6 +216,7 @@ async function sameOriginCopy(res) {
 async function serveAsset(req, url) {
   const cache = await caches.open(ASSET_CACHE);
   const hit = await cache.match(req, { ignoreSearch: true });
+  if (!hit && isAudio(url)) await audioGate();
   if (hit) {
     noteServed();
     notePath(url.pathname);
