@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>山东财经大学 · 阳光校园跑</title>
+<style>
+:root{
+  --bg:#F5F9FF;
+  --white:#fff;
+  --blue:#1777FF;
+  --blue-d:#0F63DB;
+  --blue-l:#5EA2FF;
+  --card:#EFF5FD;
+  --gray:#8A93A5;
+  --gray-2:#B4BCCC;
+  --ink:#1A1D24;
+  --line:#EEF1F6;
+  --hero1:#DFEDFF;
+  --hero2:#EAF4FE;
+  --rec1:#F6FAFF;
+  --rec2:#E4F0FE;
+  --shadow:0 6px 22px rgba(23,119,255,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;height:-webkit-fill-available}
+html{-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  background:#E8EDF4;
+  font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+  overscroll-behavior:none;
+  touch-action:manipulation;
+  -webkit-touch-callout:none;
+}
+#app{
+  position:fixed;left:0;top:0;width:390px;height:844px;
+  margin:0;background:var(--bg);overflow:hidden;
+  transform-origin:0 0;
+}
+/* 桌面/平板（够宽且够高）套「手机机身」；横屏手机高度矮，不套机身，按高度铺满居中 */
+@media (min-width:520px) and (min-height:560px){
+  body{background:#DCE3ED}
+  #app{border-radius:26px;box-shadow:0 20px 60px rgba(20,40,70,.25)}
+}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  background:var(--bg);overflow:hidden;
+  transform:translateX(100%);transition:transform .34s cubic-bezier(.32,.72,0,1);
+  will-change:transform;
+}
+.screen.on{transform:translateX(0);z-index:3}
+.screen.below{transform:translateX(-24%);z-index:2}
+
+/* ---------- 通用导航 ---------- */
+.nav{
+  position:relative;z-index:6;display:flex;align-items:center;
+  padding:0 14px;gap:4px;flex:none;
+  height:calc(24px + var(--sat, env(safe-area-inset-top)));
+  padding-top:var(--sat, env(safe-area-inset-top));
+}
+.nav .back{
+  width:26px;height:26px;display:flex;align-items:center;justify-content:center;
+  margin-left:-4px;cursor:pointer;
+}
+.nav .back svg{width:14.2px;height:21px}
+.nav-title{font-size:18px;font-weight:500;letter-spacing:.3px;margin-left:0;line-height:20px}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.nav-right{gap:8px;margin-right:0}
+.bub{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.60);box-shadow:0 0 0 4.5px rgba(255,255,255,.30),0 1px 4px rgba(40,80,150,.05)}
+.psep{width:1px;height:12px;background:rgba(150,160,180,.30);display:block;flex:none}
+.s1 .nav .nav-right{margin-right:5px}
+.tool-pill{
+  display:flex;align-items:center;gap:9px;height:25px;border-radius:12.5px;
+  background:rgba(255,255,255,.40);padding:0 9px;
+}
+.tool-pill .ic{width:auto;height:28px;display:flex;align-items:center;justify-content:center}
+.tool-pill .sep{display:none}
+.ic svg{display:block}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
+.icon-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.scroll::-webkit-scrollbar{width:0;height:0}
+
+/* ---------- 1. 搜一搜 ---------- */
+.s1{background:#F0F1F6}
+.s1 .nav{height:calc(40px + var(--sat, env(safe-area-inset-top)));align-items:center;padding:0 11px 0 12px;gap:13.9px}
+  .s1 .nav .back{margin-left:0}
+.searchbox{
+  flex:1;align-self:flex-start;display:flex;align-items:center;gap:6px;height:39px;
+  border:1.25px solid #1777FF;border-radius:19.5px;padding:0 12px;background:#fff;margin-left:0;margin-right:9px;
+}
+.searchbox .q{flex:1;font-size:14.9px;color:#1F232B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.1px;-webkit-text-stroke:.06px #1F232B;margin-top:-2.6px}
+.s1 .x{width:19px;height:19px;display:flex;align-items:center;justify-content:center;flex:none;color:#C2C8D2}
+.tabs{display:flex;padding:16px 0 0 7.5px;gap:0;overflow-x:auto;flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;width:69.1px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 0 12px;position:relative;color:#666}
+.tab .t-ic{width:24px;height:24px;display:flex;align-items:center;justify-content:center;transform:translateY(-3px)}
+.tab .lb{font-size:13.6px;line-height:14px;color:#343A45;transform:translateY(-1.6px);-webkit-text-stroke:0.28px #343A45}
+.tab.act .lb{color:var(--blue);font-weight:600;-webkit-text-stroke:0}
+.tab.act::after{content:"";position:absolute;bottom:0;width:28px;height:3px;border-radius:2px;background:var(--blue)}
+.card{margin:0 9px 14px;background:#fff;border-radius:10px;padding:11px 0 8px;overflow:hidden}
+.scroll.s1s{position:relative;padding:0}
+.s1s .s1img{display:block;width:100%;height:auto;pointer-events:none}
+.s1s .hot{position:absolute;z-index:5}
+.hot.s1svc{left:0;top:.9%;width:100%;height:32.4%}
+.sec-h{display:flex;align-items:center;gap:8px;padding:0 14px 23px;font-size:15.5px;font-weight:700;line-height:18px;color:#2C3038}
+.sec-h .chev{width:16px;height:16px;border-radius:50%;background:#F4F5F7;display:flex;align-items:center;justify-content:center;flex:none}
+.sec-h .chev svg{width:9px;height:9px;color:#C3C8D2}
+.svc{
+  display:flex;gap:17px;padding:0 14px;cursor:pointer;position:relative;
+}
+.svc+.svc{margin-top:28px}
+.svc:active{background:#FAFBFC}
+.svc .lg{
+  flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;
+  background:#fff;display:flex;align-items:center;justify-content:center;
+}
+.svc .lg img{width:105%;height:105%;object-fit:contain}
+.svc .bd{flex:1;min-width:0;margin-top:2px;margin-bottom:-2px}
+.svc .tt{display:flex;align-items:center;gap:6px;margin-top:.5px}
+.svc .tt b{font-family:"Microsoft YaHei","Noto Sans SC",sans-serif;font-size:18px;font-weight:400;color:#2A2A2A;line-height:18px;letter-spacing:.2px;-webkit-text-stroke:.13px #2A2A2A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag-used{font-size:11.4px;color:#78808F;background:#fff;border:1px solid #DCE1E9;border-radius:4px;padding:1.5px 5px;flex:none;line-height:14px}
+.svc .ds{font-size:14.4px;color:#8A8A8A;margin-top:8px;line-height:19px;white-space:nowrap;overflow:hidden}
+.svc .ds em{font-style:normal;color:#0E6BDA;-webkit-text-stroke:.22px #0E6BDA}
+.svc .ft{font-size:14px;color:#8A8A8A;margin-top:3px;line-height:17px;letter-spacing:-.22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc .ft .co{color:#8A8A8A}
+.svc .ft .use{color:#0E6BDA;-webkit-text-stroke:.2px #0E6BDA}
+.svc .ft .num{color:#0E6BDA;-webkit-text-stroke:.2px #0E6BDA}
+.svc .more{position:absolute;right:10px;top:9px;color:#C8CED8;letter-spacing:.5px;font-size:13px;line-height:13px}
+.bx-h{font-size:15.5px;font-weight:700;padding:0 14px 12px;line-height:18px}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:7.5px 9px;padding:0 13px}
+.box{height:40px;border-radius:8px;background:#F5F7FB;display:flex;align-items:center;justify-content:flex-start;font-size:15.1px;color:#5A6478;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 14px}
+.guess{display:flex;align-items:center;justify-content:center;gap:9px;color:#818894;font-size:14.6px;letter-spacing:3px;line-height:17px;padding:25px 0 10px}
+.ad{position:relative;margin:7px 9px 20px;background:#fff;border-radius:10px;height:192px;padding:24px 13px 0}.ad .k{position:absolute;left:237.5px;top:9.5px;height:14px;line-height:14px;padding:0;border-radius:0;background:none;font-size:8px;font-weight:600;color:#51585F;letter-spacing:-.15px;white-space:nowrap;z-index:6}.ad .bdg{position:absolute;right:5px;top:-25px;width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(80,110,160,.18);z-index:5}.ad .bdg svg{width:28px;height:28px;color:#1777FF}.ad .m{font-family:"Noto Sans SC","PingFang SC",sans-serif;font-size:18px;font-weight:500;line-height:18px;letter-spacing:.2px;color:#404040}.ad .s{margin-top:9px;font-size:14px;line-height:14px;letter-spacing:.2px;color:#9C9C9C;font-weight:500;-webkit-text-stroke:.1px #9C9C9C}.ad .o{position:absolute;left:13px;top:74px;display:inline-block;font-size:11.4px;line-height:12px;color:#F06000;border:1px solid #F7B37E;border-radius:4px;padding:0 3.5px;background:#FDEFE4}.ad .btn{display:inline-block;margin-top:64.5px;border:1px solid #B7D2F5;color:#3F82DF;border-radius:11px;font-size:14.8px;padding:6px 13px;line-height:17px}.ad .seal{position:absolute;right:22px;top:23px;width:142px;height:142px;display:block}.ad .fine{position:absolute;right:22px;bottom:18px;font-size:4.8px;line-height:5.4px;color:#6B7383;text-align:right;letter-spacing:0;white-space:nowrap;transform:scaleX(.82);transform-origin:right center}
+
+/* ---------- 2. 运动首页 ---------- */
+.s2{background:#fff}
+.s2 .nav{color:#2B3038;position:absolute;left:0;right:0;top:0;height:calc(40px + var(--sat, env(safe-area-inset-top)));padding-right:18px;gap:8px}
+.s2 .nav .back{margin-left:-7px}
+.s2 .nav::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-14px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.9) 55%,rgba(255,255,255,0) 100%);
+  opacity:0;transition:opacity .18s ease}
+.s2 .nav.scrolled::before{opacity:1}
+.s2 .nav-right{gap:0}
+.s2 .nav-right .bub{width:26px;height:26px}
+.s2 .nav-right .bub:first-child{margin-right:14px}
+.s2 .nav-right .bub:last-child{margin-right:0}
+.s2 .tool-pill{width:52px;padding:0 10px;gap:9px;height:22px;border-radius:11px;margin-right:-3px;justify-content:flex-start}
+.s2 .tool-pill svg{width:22px;height:12px}
+.s2 .tool-pill .psep{display:none}
+.s2 .nav-title{font-size:18.4px;font-weight:400;letter-spacing:1.6px;margin-top:-4.5px;margin-left:0}
+.hero-home{
+  position:relative;flex:none;height:calc(132px + var(--sat, env(safe-area-inset-top)));overflow:visible;
+  padding-top:var(--sat, env(safe-area-inset-top));
+  background:
+    radial-gradient(90% 120% at 104% 92%,#AFEAFE 0%,rgba(175,234,254,0) 62%),
+    radial-gradient(72% 70% at 56% 6%,rgba(255,255,255,.6),rgba(255,255,255,0) 72%),
+    linear-gradient(180deg,#E4F0FD 0%,#E9F3FE 42%,#E6F6FE 72%,#EDF9FE 100%);
+}
+.hero-bg{position:absolute;left:0;right:0;top:var(--sat, env(safe-area-inset-top));height:118px;overflow:hidden;z-index:1}
+.hero-home .halo{
+  position:absolute;right:-30px;top:14px;width:300px;height:210px;border-radius:50%;
+  background:radial-gradient(circle at 45% 45%,rgba(150,206,255,.55),rgba(190,225,255,0) 68%);
+  filter:blur(4px);
+}
+.hero-home .halo2{
+  position:absolute;right:-60px;bottom:-50px;width:300px;height:190px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(168,238,255,.75),rgba(190,245,255,0) 70%);
+  filter:blur(2px);
+}
+.hero-home .hat{position:absolute;right:0;bottom:0;width:205px;pointer-events:none}
+.hero-home .hatimg{position:absolute;right:0;top:29px;width:204px;height:89px;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26px);
+  mask-image:linear-gradient(90deg,transparent 0,#000 26px);}
+.hero-home .uni{
+  position:absolute;left:19.4px;top:calc(46.5px + var(--sat, env(safe-area-inset-top)));
+  font-size:27.4px;line-height:1;font-weight:800;font-style:italic;letter-spacing:.1px;
+  color:#1B75F0;-webkit-text-stroke:.38px #1B75F0;
+  transform:skewX(-7deg) scaleX(1.00);transform-origin:left top;text-rendering:geometricPrecision;
+}
+.s2 .who{
+  position:absolute;left:13px;top:calc(82px + var(--sat, env(safe-area-inset-top)));
+  display:flex;align-items:flex-end;gap:5.5px;z-index:6;
+}
+.avatar{
+  width:50px;height:50px;border-radius:50%;flex:none;position:relative;overflow:hidden;
+  background:transparent;border:0;box-shadow:0 0 0 2.5px rgba(255,255,255,.92),0 3px 10px rgba(120,170,235,.20);
+  cursor:pointer;
+}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;transform:none}
+.s2 .avatar img{transform:none}
+.s3 > .avatar img{transform:none}
+.who .nm{font-size:16px;font-weight:500;letter-spacing:0;display:flex;align-items:center;gap:12px;padding:2px 3px 8px;border-radius:6px;transform:translateY(9px)}
+.who .nm svg{width:8px;height:10px;stroke:#3A4A63;transform:translateY(2px)}
+
+.body2{padding:0 16px 0}
+.tips-next{position:relative;height:19px;margin:13px 17px 0;border-radius:6px 6px 0 0;background:#F5F9FF}
+.tips-next i{position:absolute;left:19px;top:16px;width:7px;height:3px;border-radius:2px;background:#2E9DF2}
+.card-run{
+  position:relative;border-radius:16px;padding:21px 20px 18.5px 23px;margin-top:28px;
+  background:#F5F9FF;
+  box-shadow:0 2px 7px rgba(23,119,255,.05);overflow:hidden;
+}
+.card-run::after{
+  content:"";position:absolute;left:0;top:0;right:0;bottom:0;
+  background:url(assets/card_glow.png) 0 0/100% 100% no-repeat;
+  pointer-events:none;
+}
+.ribbon{
+  position:absolute;right:0;top:1px;z-index:4;background:linear-gradient(115deg,#2E86FF,#0F6DF6);
+  color:#fff;font-size:12.8px;font-weight:400;letter-spacing:.7px;height:24px;padding:0 16px 0 25px;
+  display:flex;align-items:center;
+  border-radius:0 16px 0 6px;
+  clip-path:polygon(3px 0,100% 0,100% 100%,20px 100%);
+}
+.card-run h3{margin:0;font-size:17px;font-weight:600;line-height:1;letter-spacing:.9px;color:#33373D;position:relative;z-index:2}
+.card-run .sub{font-size:12.5px;color:#9A9EA4;line-height:1;margin-top:12px;letter-spacing:1.1px;position:relative;z-index:2}
+.card-run .sub b{color:#5C5F66;font-weight:600}
+.row-go{display:flex;align-items:center;gap:9px;margin-top:18px;position:relative;z-index:2}
+.btn-go{
+  flex:none;height:25px;padding:0 12px;border-radius:999px;border:0;color:#fff;font-size:12.5px;font-weight:600;
+  background:#1475F6;box-shadow:0 3px 8px rgba(20,117,246,.26);
+}
+.dots{display:flex;gap:9px;margin-left:auto;margin-right:0}
+.dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;background:#CEDFFE}
+.dot.on{background:#CEDFFE;color:#fff;font-size:12px}
+.dot.off{background:#CEDFFE;color:#fff;font-size:13px;font-weight:300}
+.tips-h{display:flex;align-items:center;justify-content:center;gap:6px;color:#4A4F57;font-size:15px;font-weight:500;letter-spacing:.4px;line-height:1;margin:28px 0 22px}
+.tips-h::before,.tips-h::after{content:"";width:8px;height:2px;background:#C9CED6}
+.tipsimg{display:block;width:calc(100% + 32px);margin:21px -16px 0;height:auto}
+.tips{position:relative;background:#F5F9FF;border-radius:15px;padding:14.5px 17px 18px 13.5px}
+.tips .q{display:flex;gap:13.5px;align-items:flex-start}
+.tips .qm{flex:none;width:17.5px;height:17.5px;border-radius:50%;background:#1D8BFB;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1.5px;line-height:1}
+.tips .q b{display:block;font-size:14.5px;font-weight:500;letter-spacing:.02px;line-height:21.5px;color:#2E323A;transform:translateY(.5px)}
+.tips .mark{position:absolute;left:13.5px;top:73px;width:17.3px;height:17.3px}
+.tips .mark img{width:17.3px;height:17.3px;display:block}
+.tips ol{margin:11px 0 0;padding:0 3px 0 31.5px;list-style:none}
+.tips li{font-size:14.05px;color:#96989C;line-height:23.95px;margin:0;letter-spacing:.45px}
+.tips li b{color:#96989C;font-weight:400;margin-right:2.2px}
+.tips .qq{letter-spacing:0;margin:0 -4px}
+.tips .end{font-size:14.05px;color:#96989C;line-height:23.95px;margin:0 3px 0 31.5px;letter-spacing:.45px}
+.qa{position:relative;background:#F5F9FF;border-radius:15px;padding:17.5px 17px 16.5px 13.3px;margin-top:13px}
+.qa .r{display:flex;align-items:flex-start;gap:13.3px}
+.qa .r+.r{margin-top:13px}
+.qa .iq,.qa .ib{flex:none;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:1;position:relative}
+.qa .iq{background:#1D8BFB;color:#fff;font-size:11.5px;font-weight:700}
+.qa .ib{background:none}
+.qa .ib svg{width:18px;height:18px;display:block}
+.qa h4{margin:0;font-size:14.5px;font-weight:500;color:#2A2C30;line-height:19px;letter-spacing:0}
+.qa p{margin:0;font-size:14px;color:#86888B;line-height:24px;letter-spacing:0}
+.qfoot{display:flex;align-items:center;justify-content:center;gap:13px;margin:19px 0 28px;font-size:13.5px;color:#3B7CD6}
+.qfoot i{width:1px;height:11px;background:#C9D3E2;display:block}
+
+/* ---------- 3. 跑步详情 ---------- */
+.hdrimg{position:relative;font-size:0;line-height:0}
+.hdrimg img{display:block;width:100%;height:auto}
+.hdrimg .hot{position:absolute;z-index:5}
+.hot.h-back{left:1.5%;top:.8%;width:13%;height:7.5%;border-radius:12px}
+.hot.h-plan{right:.5%;top:58%;width:27%;height:6%;border-radius:8px}
+/* 可编辑字段：底图里这几处已抹白，数字/名字由 DOM 画上去 */
+.dfield{position:absolute;z-index:6;line-height:1;white-space:nowrap;color:#1F2430;
+  font-family:"Noto Sans SC","PingFang SC","Source Han Sans SC","Microsoft YaHei",sans-serif}
+.dname{left:19.86%;top:35.6%;font-size:16.5px;font-weight:600;color:#17181A}
+.dstat{top:92.6%;font-size:18.5px;font-weight:500;letter-spacing:-.1px;cursor:text}
+.dstat b{font-weight:430;font-size:17.8px}
+.dstat i{font-style:normal;font-weight:400;font-size:12.2px;margin-left:3.2px;opacity:.9}
+.dfield[contenteditable="true"]{outline:2px solid #4C8DFF;outline-offset:3px;background:#fff;border-radius:4px}
+.hot.h-avatar{left:4.2%;top:29.3%;width:12.8%;height:11.8%;border-radius:50%}
+.hero-det .halo{display:none}
+.hero-det .cloud{display:none}
+.hero-det .runner{display:none}
+/* 详情页顶栏：常驻冻结，只有这一行不随内容滚动；始终透明底 */
+.s3{background:#fff}
+.s3 .nav{
+  position:absolute;left:0;right:0;top:0;z-index:8;color:#2C3037;
+  height:calc(46px + var(--sat, env(safe-area-inset-top)));
+  padding:0 8px 0 10.7px;gap:4px;
+  background:transparent;transition:opacity .16s ease;
+}
+.s3 .nav.off{opacity:0;pointer-events:none}
+.s3 .nav .back,.s3 .nav-right{transform:translateY(1.6px)}
+.s3 .nav-right{gap:6px}
+.s3 .tool-pill{height:33px;border-radius:16.5px;background:rgba(255,255,255,.60);padding:0 13px 0 18px;gap:10px}
+.s3 .tool-pill .psep{background:rgba(160,168,180,.34)}
+.s3 .nav-right .bub{box-shadow:0 0 0 6.5px rgba(255,255,255,.30),0 1px 4px rgba(40,80,150,.05);transform:translateX(-2px)}
+.s3 .nav-right .bub svg{width:19px;height:19px}
+.s3 .tool-pill>svg[viewBox="0 0 22 12"]{width:22px;height:12px}
+.s3 .tool-pill>svg[viewBox="0 0 24 24"]{width:26px;height:26px;stroke-width:1.45}
+.s3 .nav-title{font-size:18.4px;font-weight:400;letter-spacing:1.1px;margin-left:4.7px}
+.chip-run{
+  display:none;position:absolute;left:18px;bottom:34px;align-items:center;gap:5px;z-index:3;
+}
+.chip-run .cb{width:14px;height:14px;border-radius:50%;background:#1D6FF2;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(23,112,245,.28)}
+.chip-run span{font-size:13px;color:#343A40;font-weight:600;letter-spacing:.1px}
+.s3scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.s3scroll::-webkit-scrollbar{width:0;height:0}
+.s3body{background:#fff;padding:0 17px 130px}
+.s3 .avatar{position:absolute;left:18px;top:-11px;z-index:6;
+  width:48px;height:48px;border:0;background:transparent;
+  box-shadow:0 0 0 2.2px #fff,0 0 0 3.6px rgba(255,255,255,.42),0 2px 7px rgba(90,140,210,.10)}
+.who-row .nm{font-size:17px;font-weight:500;color:#23262B;letter-spacing:.2px;padding:2px 4px;border-radius:6px}
+.who-row .right{margin-left:auto;display:flex;align-items:center;gap:2px;color:#8E8E8E;font-size:13px;padding-right:2px}
+.lv-row{display:flex;align-items:center;margin-top:16.9px}
+.lv-row .lv{font-size:15.5px;font-weight:400;color:#24262B}
+.pill-gray{margin-left:auto;background:#F2F2F4;color:#9A9A9A;font-size:12px;padding:5px 10px;border-radius:11px}
+.goal-row{display:flex;align-items:center;gap:8px;margin-top:13.6px}
+.goal-row .big{font-size:25.5px;font-weight:500;color:#191919;letter-spacing:-.4px;line-height:1;display:flex;align-items:baseline;gap:0}
+.goal-row .big i{font-style:normal;font-size:26.5px;font-weight:400;color:#20232A;letter-spacing:0;margin-left:1.5px}
+.goal-row .of{font-size:12px;color:#8A8A8A;transform:translateY(1px)}
+.goal-row .right{margin-left:auto;align-self:center;display:flex;align-items:center;gap:2px;color:#8E8E8E;font-size:13px;transform:translateY(18.5px)}
+.plan-name{margin-top:13.6px;font-size:16.5px;letter-spacing:.95px;color:#6A6A6A}
+.stat-h{font-size:16.4px;font-weight:600;color:#24262B;margin:21.2px 0 16.4px;letter-spacing:.1px}
+.stats{display:flex;gap:12px;padding:0}
+.stats .c{flex:1;background:#FAFAFA;border-radius:10px;padding:9.2px 4px 3.4px 8.5px;min-width:0}
+.stats .k{font-size:12px;color:#3C3C3C;letter-spacing:.1px}
+.stats .v{font-size:18px;font-weight:500;color:#26292E;margin-top:3.9px;letter-spacing:-.2px;border-radius:5px;outline:none;transition:background .18s,box-shadow .18s}
+.stats .v[contenteditable="true"]{background:#EFF6FF;box-shadow:0 0 0 2px rgba(23,119,255,.18)}
+.stats .v i{font-style:normal;font-size:12px;font-weight:500;color:#3A3A3A;margin-left:1px}
+.recs{margin-top:20px;display:flex;flex-direction:column;gap:24px}
+.rec{
+  position:relative;border-radius:18px;padding:14px 20px 21.5px;overflow:hidden;
+  background:#F5F9FF;
+}
+.rec::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(88% 62% at 106% 122%,rgba(216,232,253,.18),rgba(216,232,253,0) 50%);
+}
+.rec .r1{display:flex;align-items:center;position:relative;z-index:2}
+.rec .km{font-size:16.5px;font-weight:500;line-height:17px;letter-spacing:.05px;color:#2C3A50;display:flex;align-items:center;gap:3px}
+.rec .km svg{width:8px;height:12px;stroke:#9FB0C6}
+.pill-ok{margin-left:auto;background:#EBF2FD;color:#2E7AC9;font-size:12px;font-weight:400;line-height:19px;padding:2px 7.5px;border-radius:9px;letter-spacing:.2px;box-shadow:0 1px 2px rgba(90,140,210,.08)}
+.rec .r2{position:relative;z-index:2;font-size:12.4px;line-height:16px;color:#88A0C2;margin-top:5px;letter-spacing:.05px}
+.rec .r3{position:relative;z-index:2;font-size:12.5px;line-height:14px;color:#8AA3C6;margin-top:9.4px;letter-spacing:.05px}
+.bar-bottom{
+  position:absolute;left:0;right:0;bottom:0;z-index:9;background:#fff;
+  padding:11px 12.5px calc(14px + var(--sab, env(safe-area-inset-bottom)));
+  border-top:1px solid rgba(0,0,0,.03);
+}
+.btn-check{
+  width:100%;height:51px;border:0;border-radius:999px;color:#fff;font-size:17px;font-weight:600;letter-spacing:3px;
+  background:#1576FD;
+  box-shadow:none;
+}
+
+/* ---------- 4. 计划详情 ---------- */
+.s4{background:#fff}
+.s4 .nav{background:#fff;height:calc(46px + var(--sat, env(safe-area-inset-top)));padding:0 8px 0 10.7px}
+.s4 .nav .back,.s4 .nav-right{transform:translateY(1.6px)}
+.s4 .nav-right{gap:6px}
+.s4 .tool-pill{height:33px;border-radius:16.5px;background:#FAFAFA;padding:0 13px 0 18px;gap:10px}
+.s4 .tool-pill .psep{background:rgba(160,168,180,.34)}
+.s4 .nav-right .bub{box-shadow:0 0 0 6.5px rgba(255,255,255,.30),0 1px 4px rgba(40,80,150,.05);transform:translateX(-2px)}
+.s4 .nav-right .bub svg{width:19px;height:19px}
+.s4 .tool-pill>svg[viewBox="0 0 22 12"]{width:22px;height:12px}
+.s4 .tool-pill>svg[viewBox="0 0 24 24"]{width:26px;height:26px;stroke-width:1.45}
+.s4 .nav-title{font-size:18.4px;font-weight:400;letter-spacing:1.1px;margin-left:4.7px;transform:translateY(-0.6px)}
+.plan-list{padding:5px 13px 40px}
+.plan-row{
+  display:flex;align-items:flex-start;gap:10px;padding:11.1px 0;border-bottom:1px solid var(--line);
+}
+.plan-row:last-child{border-bottom:0}
+.plan-row .k{flex:none;width:123px;white-space:nowrap;color:#717171;font-size:14px;letter-spacing:.9px;line-height:25.4px}
+.plan-row .v{flex:1;text-align:right;color:#6B6B6B;font-size:15px;letter-spacing:0;line-height:25.4px;word-break:break-all}
+.editable{border-radius:6px;outline:none;transition:background .18s,box-shadow .18s}
+.editable[contenteditable="true"]{background:#EFF6FF;box-shadow:0 0 0 2px rgba(23,119,255,.18)}
+.tapable{cursor:pointer}
+
+/* ---------- 0. 校园跑 landing ---------- */
+.s0{background:#C4DEFD;overflow:hidden}
+.s0 .nav{
+  position:absolute;left:0;right:0;top:var(--sat, env(safe-area-inset-top));z-index:12;
+  height:48px;padding:0;align-items:center;gap:0;color:#323B3C;
+}
+.s0 .stage{position:absolute;left:0;right:0;top:var(--sat, env(safe-area-inset-top));bottom:0;overflow:hidden}
+.s0 .nav .back{position:absolute;left:16.0px;top:16.0px;width:9.5px;height:17.1px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0}
+.s0 .nav .back svg{width:9.5px;height:17.1px;stroke-width:1.9;overflow:visible}
+.s0 .nav .home-ic{position:absolute;left:50.0px;top:16.7px;width:15.4px;height:16.1px;
+  display:flex;align-items:center;justify-content:center;margin:0}
+.s0 .nav .home-ic svg{width:15.4px;height:16.1px;stroke-width:1.9;overflow:visible}
+.s0 .nav-title{position:absolute;left:78.2px;top:15.0px;font-size:18.9px;font-weight:500;
+  letter-spacing:.34px;line-height:20px;margin:0;overflow:hidden}
+.s0 .nav-right{position:absolute;left:253.9px;top:8.7px;margin:0;gap:0;display:block}
+.s0 .star32{
+  position:absolute;left:0;top:0;
+  width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.46);
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.s0 .star32 svg{width:17.4px;height:17.7px;stroke-width:1.9;color:#2A2F33;transform:translate(0.0px,-0.3px)}
+.s0 .pill32{
+  position:absolute;left:39.6px;top:-.6px;
+  width:88.4px;height:32.5px;border-radius:16.25px;background:rgba(255,255,255,.46);
+  display:block;flex:none;
+}
+.s0 .pill32 .share{position:absolute;left:16.4px;top:9.3px;width:14.4px;height:15.2px;display:block}
+.s0 .pill32 .share svg{width:14.4px;height:15.2px;display:block}
+.s0 .pill32 .dv{position:absolute;left:34.5px;top:9.7px;width:1px;height:13px;background:rgba(255,255,255,.88)}
+.s0 .pill32 .close{
+  position:absolute;left:57.5px;top:7.4px;width:17.3px;height:17.3px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.s0 .pill32 .close svg{width:17.3px;height:17.3px;stroke-width:2.2;preserveAspectRatio:none;overflow:visible}
+.s0 .sky-glow{
+  position:absolute;left:0;right:0;top:0;height:139px;pointer-events:none;
+  background:
+    radial-gradient(120% 62% at 50% 122%,rgba(255,255,255,.62),rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,#C4DEFD 0%,#C4DEFD 54%,#CDE5FE 100%);
+}
+.s0 .logo-land{position:absolute;left:73.7px;top:100.2px;width:249.2px;height:auto;z-index:3}
+.s0 .illus{position:absolute;left:0;top:138.05px;width:390px;height:auto;z-index:2}
+/* 两个胶囊已烘焙在插画里：只叠热区，保证像素一致 */
+.s0 .hit{
+  position:absolute;left:13px;width:363.5px;z-index:5;cursor:pointer;
+}
+.s0 .hit.h1{top:650.5px;height:45px;border-radius:22.5px}
+.s0 .hit.h2{top:709px;height:47.7px;border-radius:24px}
+.s0 .hit:active{background:rgba(0,0,0,.03)}
+
+/* 加载浮层 */
+.ldg{
+  position:absolute;left:50%;top:349.6px;width:79.6px;height:73.7px;margin-left:-39.8px;z-index:70;
+  background:#3A4447;border:1px solid rgba(255,255,255,.10);border-radius:9px;
+  box-shadow:0 6px 20px rgba(10,25,35,.18);
+  display:flex;flex-direction:column;align-items:center;
+  padding-top:10.2px;
+  opacity:0;pointer-events:none;transition:opacity .18s ease;
+}
+.ldg.on{opacity:1}
+.ldg .spin{
+  width:30.3px;height:30.3px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.30);
+  border-top-color:#FBFFFE;border-right-color:rgba(255,255,255,.92);
+  animation:ldgspin .78s linear infinite;
+}
+@keyframes ldgspin{to{transform:rotate(360deg)}}
+.ldg .t{margin-top:8.1px;font-size:12px;line-height:11.4px;color:#E7EAEB;letter-spacing:.2px;white-space:nowrap}
+
+.toast{
+  position:absolute;left:50%;bottom:120px;transform:translate(-50%,10px);z-index:80;
+  background:rgba(20,30,50,.86);color:#fff;font-size:13px;padding:9px 15px;border-radius:10px;
+  opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* ---------- 5. 跑步详情 加载骨架 ---------- */
+.skel{
+  position:absolute;inset:0;z-index:40;background:#fff;
+  opacity:0;pointer-events:none;transition:opacity .18s ease;
+}
+.skel.on{opacity:1;pointer-events:auto}
+.skel-nav{
+  position:absolute;left:0;right:0;top:0;height:calc(46px + var(--sat, env(safe-area-inset-top)));
+  padding-top:var(--sat, env(safe-area-inset-top));
+  display:flex;align-items:center;
+}
+.skel-nav .back{width:26px;height:26px;display:flex;align-items:center;justify-content:center;margin-left:6px}
+.skel-nav .back svg{width:12px;height:21px;color:#2C3037}
+.skel-nav .t{font-size:18.4px;font-weight:400;letter-spacing:.6px;color:#2C3037;margin-left:6px}
+.skel-nav .right{margin-left:auto;display:flex;align-items:center;gap:8px;padding-right:10px}
+.skel-nav .bub{width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.skel-nav .bub svg{width:22px;height:22px;color:#2C3037}
+.skel-nav .pill{
+  display:flex;align-items:center;gap:8px;height:26px;padding:0 9px;border-radius:13px;
+  background:rgba(255,255,255,.55);
+}
+.skel-body{position:absolute;left:0;right:0;top:0;bottom:0}
+.skel-body .ava{
+  position:absolute;left:20.6px;top:104px;width:56px;height:56px;border-radius:10px;
+  background:#EDEDEE;
+}
+.skel-body .name{
+  position:absolute;left:20.6px;top:177.7px;width:157px;height:21px;border-radius:6px;
+  background:#EAEAEB;
+}
+.skel-bars{position:absolute;left:20.6px;right:20.6px;top:221px}
+.skel-bars i{
+  display:block;height:16.2px;border-radius:8px;margin-bottom:13.5px;position:relative;overflow:hidden;
+  background:#EAEAEB;
+}
+.skel-bars i::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:120%;border-radius:8px;
+  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.30) 50%,rgba(255,255,255,0) 100%);
+  animation:skelsheen 1.3s linear infinite;
+}
+.skel-bars i.short{width:47%}
+@keyframes skelsheen{0%{left:-100%}100%{left:100%}}
+@media (prefers-reduced-motion: reduce){ .skel-bars i::after{animation:none;opacity:0} }
+.skel .ldg{top:396.4px;opacity:1}
+
+#s1{font-family:"Microsoft YaHei Light","Microsoft YaHei",sans-serif}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 1. 搜一搜 ============ -->
+  <!-- ============ 0. 校园跑 landing ============ -->
+  <section class="screen s0" id="s0">
+    <div class="nav">
+      <div class="back" data-go="search">
+        <svg viewBox="1.1 1.1 9.2 16.8"><path d="M10.3 1.1 1.1 9.5l9.2 8.4"/></svg>
+      </div>
+      <div class="home-ic">
+        <svg viewBox="1 1 15.3 16"><path d="M1 6.6 8.65 1 16.3 6.6"/><path d="M3.1 5.8v11.2h11.1V5.8"/><path d="M6.9 17v-5.1h3.5V17"/></svg>
+      </div>
+      <div class="nav-title">运动打卡</div>
+      <div class="nav-right">
+        <div class="star32">
+          <svg viewBox="2.8 3.1 18.4 17.4"><path d="M12 3.1l2.75 5.85 6.45.78-4.75 4.42 1.27 6.35L12 17.3l-5.72 3.2 1.27-6.35L2.8 9.73l6.45-.78L12 3.1z"/></svg>
+        </div>
+        <div class="pill32">
+          <div class="share">
+            <svg viewBox="0.3 0 14.4 15.2" class="fill"><path d="M.3 5.9l13.6-5.7c.5-.2 1 .3.8.8l-5.4 13.3c-.2.5-1 .5-1.1-.1l-1.3-5.7-6-1.5c-.55-.13-.62-.83-.1-1.06z"/></svg>
+          </div>
+          <i class="dv"></i>
+          <div class="close" data-go="search">
+            <svg viewBox="1.1 1.1 17.3 17.3"><circle cx="9.75" cy="9.75" r="8.65"/><path d="M7.2 7.2l5.1 5.1M12.3 7.2l-5.1 5.1"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="sky-glow"></div>
+      <img class="illus" src="assets/land_illus.png" alt="">
+      <img class="logo-land" src="assets/logo_land.png" alt="山东财经大学">
+      <div class="hit h1" data-go="none"></div>
+      <div class="hit h2" id="loginHit"></div>
+      <div class="ldg" id="ldg">
+        <div class="spin"></div>
+        <div class="t">加载中...</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen s1 on" id="s1">
+    <div class="nav">
+      <div class="back" data-go="none">
+        <svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg>
+      </div>
+      <div class="searchbox">
+        <svg viewBox="0 0 20 20" style="width:19px;height:19px;color:#66788C;stroke-width:1.36"><circle cx="8.4" cy="8.4" r="6.1"/><path d="M12.9 12.9l4.3 4.3"/></svg>
+        <div class="q">山财阳光校园跑</div>
+        <div class="x"><svg viewBox="0 0 20 20" style="width:17px;height:17px;color:#C2C8D2;stroke-width:2.2"><path d="M5.4 5.4l9.2 9.2M14.6 5.4l-9.2 9.2"/></svg></div>
+      </div>
+      <div class="nav-right">
+        <div class="icon-btn" style="width:20px;height:20px;color:#3B424F">
+          <svg viewBox="0 0 18 18" style="width:18px;height:18px"><circle cx="2.6" cy="9" r="2.15" fill="currentColor" stroke="none"/><circle cx="9" cy="9" r="2.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9" r="2.15" fill="currentColor" stroke="none"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab act"><div class="t-ic"><svg viewBox="0 0 24 24" style="width:23px;height:23px;color:#1777FF"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></div><div class="lb">全部</div></div>
+      <div class="tab"><div class="t-ic"><svg viewBox="0 0 24 24" style="width:23px;height:23px;color:#303030" stroke-width="1.7"><path d="M12 2.4l8.4 4.8v9.6L12 21.6 3.6 16.8V7.2L12 2.4z"/><path d="M7.4 9.5h8.4M14.2 7.6l1.9 1.9-1.9 1.9"/><path d="M16.6 14.5H8.2M10.4 12.6l-1.9 1.9 1.9 1.9"/></svg></div><div class="lb">服务</div></div>
+      <div class="tab"><div class="t-ic"><svg viewBox="0 0 24 24" style="width:23px;height:23px;color:#303030" stroke-width="1.7"><rect x="2.9" y="4.4" width="18.2" height="15.2" rx="6.6"/><path d="M10.2 9.7l5 2.3-5 2.3V9.7z" class="fill"/></svg></div><div class="lb">视频</div></div>
+      <div class="tab"><div class="t-ic"><svg viewBox="0 0 24 24" style="width:23px;height:23px;color:#303030" stroke-width="1.7"><path d="M3.4 7.6c0-1.6 1.3-2.9 2.9-2.9h9.1c1.6 0 2.9 1.3 2.9 2.9v8.8c0 1.6-1.3 2.9-2.9 2.9H6.3c-1.6 0-2.9-1.3-2.9-2.9V7.6z"/><path d="M8.1 9.3v2.9M13.6 9.3v2.9"/><path d="M19.6 2.2v4.4M17.4 4.4h4.4"/></svg></div><div class="lb">生活号</div></div>
+      <div class="tab"><div class="t-ic"><svg viewBox="0 0 24 24" style="width:23px;height:23px;color:#303030" stroke-width="1.65"><circle cx="12" cy="12" r="9.2"/><path d="M9.1 7.9L12 11.6l2.9-3.7M12 11.6V16.4M9.7 12.4h4.6M9.7 14.4h4.6"/></svg></div><div class="lb">理财</div></div>
+      <div class="tab"><div class="t-ic"><svg viewBox="0 0 24 24" style="width:23px;height:23px;color:#303030"><path d="M12 3l7 3v5.5c0 4.3-3 7.4-7 9.5-4-2.1-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="lb">保险</div></div>
+    </div>
+
+    <div class="scroll s1s">
+      <img class="s1img" src="assets/s1_body.png" alt="">
+      <div class="hot s1svc" data-go="land"></div>
+    </div>
+  </section>
+
+  <!-- ============ 2. 运动首页 ============ -->
+  <section class="screen s2" id="s2">
+    <div class="nav">
+      <div class="back" data-go="land">
+        <svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg>
+      </div>
+      <div class="nav-title">运动首页</div>
+      <div class="nav-right">
+        <div class="bub"><svg viewBox="0 0 24 24" style="width:24px;height:24px;color:#2C3037"><path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.8L12 3.4z"/></svg></div>
+        <div class="tool-pill">
+          <svg viewBox="0 0 34 12" style="width:23px;height:12.5px;color:#26292E;transform:translateY(-2px)"><circle cx="2.6" cy="6" r="2.5" fill="currentColor" stroke="none"/><circle cx="15.2" cy="6" r="2.5" fill="currentColor" stroke="none"/><circle cx="27.8" cy="6" r="2.5" fill="currentColor" stroke="none"/></svg>
+          <i class="psep"></i>
+        </div>
+        <div class="bub" style="background:rgba(255,255,255,.42);box-shadow:0 0 0 5px rgba(255,255,255,.26),0 1px 4px rgba(40,80,150,.05)"><svg viewBox="0 0 24 24" style="width:22.6px;height:22.6px;color:#23262C;stroke-width:1.62;transform:translateY(-1px)"><circle cx="12" cy="12" r="10.2"/><path d="M8.9 8.9l6.2 6.2M15.1 8.9l-6.2 6.2"/></svg></div>
+      </div>
+    </div>
+
+    <div class="scroll" style="background:#fff">
+    <div class="hero-home">
+      <div class="hero-bg">
+        <div class="halo"></div>
+        <div class="halo2"></div>
+        <img class="hat" src="assets/hat.png" alt="">
+        <img class="hatimg" src="assets/hero_home_r.png" alt="">
+      </div>
+      <div class="uni">山东财经大学</div>
+      <div class="who">
+        <div class="avatar" id="avatarHome"><img src="assets/avatar_m2.png" alt=""></div>
+        <div class="nm"><span id="homeName">张**</span>
+          <svg viewBox="0 0 8 13"><path d="M1 1l6 5.5L1 12"/></svg>
+        </div>
+      </div>
+    </div>
+
+            <div class="body2">
+        <div class="card-run" data-go="detail">
+          <div class="ribbon">未打卡</div>
+          <h3>运动打卡</h3>
+          <div class="sub">本月总计完成 <b id="monthCnt">2</b> 次</div>
+          <div class="row-go">
+            <button class="btn-go" data-go="detail">去运动</button>
+            <div class="dots" id="dots"></div>
+          </div>
+        </div>
+
+        <img class="tipsimg" src="assets/tips_block.png" alt="">
+
+        <div class="qa">
+          <div class="r">
+            <span class="iq">?</span>
+            <h4>如果学生信息不正确怎么办？</h4>
+          </div>
+          <div class="r">
+            <span class="ib"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9.1" cy="10.9" r="8" fill="#FCB046" stroke="none"/><path d="M15.1 5.2 18.1 2.6 16.7 7.9Z" fill="#FCB046" stroke="none"/><circle cx="4.9" cy="11.1" r="1.45" fill="#FFF4DA" stroke="none"/><circle cx="9.1" cy="11.1" r="1.45" fill="#FFF4DA" stroke="none"/><circle cx="13.3" cy="11.1" r="1.45" fill="#FFF4DA" stroke="none"/></svg></span>
+            <p>请和您的老师沟通，让您的老师进行信息的修改。</p>
+          </div>
+        </div>
+
+        <div class="qa">
+          <div class="r">
+            <span class="iq">?</span>
+            <h4>每位同学每天打卡有何限制？</h4>
+          </div>
+          <div class="r">
+            <span class="ib"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9.1" cy="10.9" r="8" fill="#FCB046" stroke="none"/><path d="M15.1 5.2 18.1 2.6 16.7 7.9Z" fill="#FCB046" stroke="none"/><circle cx="4.9" cy="11.1" r="1.45" fill="#FFF4DA" stroke="none"/><circle cx="9.1" cy="11.1" r="1.45" fill="#FFF4DA" stroke="none"/><circle cx="13.3" cy="11.1" r="1.45" fill="#FFF4DA" stroke="none"/></svg></span>
+            <p>若跑步计划是按次数，当天打卡成功次数不大于单日最高次数；若跑步计划是按公里数，当天打卡成功的里程不大于单日最高里程。</p>
+          </div>
+        </div>
+
+        <div class="qfoot"><span>问题反馈</span><i></i><span>其他帮助</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 跑步详情 ============ -->
+  <section class="screen s3" id="s3">
+    <div class="skel" id="skel">
+      <div class="skel-nav">
+        <div class="back" data-go="home"><svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg></div>
+        <div class="t">跑步详情</div>
+        <div class="right">
+          <div class="bub"><svg viewBox="0 0 24 24"><path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.8L12 3.4z"/></svg></div>
+          <div class="pill">
+            <svg viewBox="0 0 34 12" style="width:23px;height:12.5px;color:#2C3037"><circle cx="2.6" cy="6" r="2.5" fill="currentColor" stroke="none"/><circle cx="15.2" cy="6" r="2.5" fill="currentColor" stroke="none"/><circle cx="27.8" cy="6" r="2.5" fill="currentColor" stroke="none"/></svg>
+            <i class="psep"></i>
+            <svg viewBox="0 0 24 24" style="width:22px;height:22px;color:#2C3037"><circle cx="12" cy="12" r="10.2"/><path d="M8.9 8.9l6.2 6.2M15.1 8.9l-6.2 6.2"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="skel-body">
+        <i class="ava"></i>
+        <i class="name"></i>
+        <div class="skel-bars" id="skelBars"></div>
+      </div>
+      <div class="ldg"><div class="spin"></div><div class="t">加载中...</div></div>
+    </div>
+    <div class="nav off" id="s3nav">
+      <div class="back" data-go="home">
+        <svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg>
+      </div>
+      <div class="nav-title">跑步详情</div>
+      <div class="nav-right">
+        <div class="bub"><svg viewBox="0 0 24 24" style="width:19px;height:19px;color:#2C3037"><path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.8L12 3.4z"/></svg></div>
+        <div class="tool-pill">
+          <svg viewBox="0 0 22 12" style="width:22px;height:12px"><circle cx="2.4" cy="6" r="2.35" fill="currentColor" stroke="none"/><circle cx="10.4" cy="6" r="2.35" fill="currentColor" stroke="none"/><circle cx="18.4" cy="6" r="2.35" fill="currentColor" stroke="none"/></svg>
+          <i class="psep"></i>
+          <svg viewBox="0 0 24 24" style="width:19px;height:19px;stroke-width:1.45"><circle cx="12" cy="12" r="9.8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="s3scroll" id="s3scroll">
+    <div class="hdrimg">
+      <img id="detHdr" src="assets/det_hdr_m.png" alt="">
+      <span class="dfield dname" id="detName">张三</span>
+      <span class="dfield dstat" id="stCntCell" style="left:6.67%"><b id="stCnt">36</b><i>次</i></span>
+      <span class="dfield dstat" id="stKmWrap" style="left:37.95%"><b id="stKm">75.74</b><i>km</i></span>
+      <span class="dfield dstat" id="stDurWrap" style="left:69.2%"><b id="stDur">04:52:36</b></span>
+      <div class="hot h-back" data-go="home"></div>
+      <div class="hot h-plan" data-go="plan"></div>
+      <div class="hot h-avatar" id="avaHot"></div>
+    </div>
+    <div class="s3body">
+      <div class="recs" id="recs"></div>
+    </div>
+    </div>
+
+    <div class="bar-bottom">
+      <button class="btn-check">打卡</button>
+    </div>
+  </section>
+
+  <!-- ============ 4. 计划详情 ============ -->
+  <section class="screen s4" id="s4">
+    <div class="nav">
+      <div class="back" data-go="detail">
+        <svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg>
+      </div>
+      <div class="nav-title">计划详情</div>
+      <div class="nav-right">
+        <div class="bub"><svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.8L12 3.4z"/></svg></div>
+        <div class="tool-pill">
+          <svg viewBox="0 0 22 12" style="width:22px;height:12px"><circle cx="2.4" cy="6" r="2.35" fill="currentColor" stroke="none"/><circle cx="10.4" cy="6" r="2.35" fill="currentColor" stroke="none"/><circle cx="18.4" cy="6" r="2.35" fill="currentColor" stroke="none"/></svg>
+          <i class="psep"></i>
+          <svg viewBox="0 0 24 24" style="width:19px;height:19px;stroke-width:1.45"><circle cx="12" cy="12" r="9.8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="plan-list" id="planList"></div>
+    </div>
+  </section>
+
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'campusRunClone.v6';
+  var $ = function(s,r){ return (r||document).querySelector(s); };
+  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  function pad(n){ return n<10 ? '0'+n : ''+n; }
+  function fmtDur(sec){
+    sec = Math.max(0, Math.round(sec));
+    return pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60);
+  }
+  function fmtPace(secPerKm){
+    var s = Math.round(secPerKm);
+    return Math.floor(s/60)+"'"+pad(s%60)+'"';
+  }
+  function parsePace(txt){
+    var m = String(txt).match(/(\d+)\s*['′]\s*(\d+)/);
+    return m ? (+m[1])*60 + (+m[2]) : null;
+  }
+  function parseNum(txt){ var m = String(txt).replace(/,/g,'').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+  function pad2(n){ return n<10?'0'+n:''+n; }
+
+  // ---------- 计划默认值 ----------
+  function basePlan(g){
+    var male = g === 'male';
+    return {
+      name: '张三',
+      custom: {},
+      level: '2025级',
+      lv: 1,
+      planName: '2026~2027第一学期大二大三',
+      start: '2026-08-24',
+      end: '2026-12-20',
+      target: 51,
+      minKm: male ? 2 : 1.5,
+      maxPerDay: 1,
+      maxPace: male ? 420 : 480,
+      minCadence: male ? 130 : 120,
+      cert: '在0.4-0.8公里之间需要再次完成认证',
+      pause: '允许',
+      window: '06:00-22:00',
+      records: []
+    };
+  }
+
+  var store = null;
+
+  var DATA_VER = 5;   // 生成规则一变就 +1：老 localStorage 里的记录会按新规则重算
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o && o.male && o.female){
+          if(o.v !== DATA_VER){
+            o.v = DATA_VER;
+            var lv = o.level || {};
+            o.male.records = gen(o.male, o.n.male, lv.male || 1);
+            o.female.records = gen(o.female, o.n.female, lv.female || 1);
+            try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){}
+          }
+          return o;
+        }
+      }
+    }catch(e){}
+    var s = { v: DATA_VER, gender:'male', male: basePlan('male'), female: basePlan('female'), n:{}, level:{male:1,female:1}, shot:false };
+    s.n.male = 36; s.n.female = 36;      // 初始打卡次数（参考图上这一页就是 36 次）
+    s.male.records = gen(s.male, s.n.male, 1);
+    s.female.records = gen(s.female, s.n.female, 1);
+    return s;
+  }
+  function save(){ store.v = DATA_VER; try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+
+  // 达标最低次数：一次合格的跑步算一次，跑满「计划目标」次数即达标
+  function minRuns(plan){ return Math.max(1, Math.round(plan.target)); }
+
+  function winHours(plan){
+    var m = String(plan.window || '06:00-22:00').match(/(\d{1,2}):\d{2}\s*-\s*(\d{1,2}):\d{2}/);
+    if(!m) return [6, 21];
+    var a = +m[1], b = +m[2];
+    if(b <= a) b = a + 12;
+    return [a, Math.max(a, b - 1)];
+  }
+
+  // ---------- 数据生成 ----------
+  function gen(plan, n, level){
+    var out = [];
+    n = Math.max(0, Math.min(n|0, 400));
+    var lo = plan.minKm, hi = plan.minKm + 0.15;   // 标准线起步，往上最多 0.15km
+    var pLo = plan.maxPace * (level===0 ? 0.62 : level===1 ? 0.72 : 0.86);
+    var pHi = plan.maxPace * (level===0 ? 0.72 : level===1 ? 0.86 : 0.98);
+    var today = new Date();
+    var start = new Date(plan.start+'T00:00:00');
+    var endPlan = new Date(plan.end+'T00:00:00');
+    var end = endPlan < today ? endPlan : today;
+    if(end < start) end = start;
+    var days = [];
+    for(var d = new Date(start); d <= end; d.setDate(d.getDate()+1)){
+      days.push(new Date(d));
+    }
+    if(!days.length) days.push(new Date(start));
+    var wh = winHours(plan);
+    var perDay = Math.max(1, plan.maxPerDay || 1);
+    // 按天随机撒点（不固定某月几次），跑完再统一算本月次数
+    for(var i=0;i<n;i++){
+      // 超出标准线的部分取指数分布：0.00km 最常见，越往上概率越低，封顶 +0.15km
+      var ex;
+      do { ex = -Math.log(1 - Math.random()) / 14; } while (ex > 0.15);   // 截断指数：超上限就重抽，不在上限堆成尖峰
+      var km = lo + ex;
+      km = Math.round(km*100)/100;
+      if(km < lo) km = lo;
+      var pace = pLo + Math.random()*(pHi-pLo);
+      var dur = Math.round(km * pace);
+      var cad = Math.round(plan.minCadence + Math.random()*(plan.minCadence*0.42));
+      var day = days[Math.floor(Math.random()*days.length)];
+      var hh = wh[0] + Math.floor(Math.random()*(wh[1]-wh[0]+1));
+      var mm = Math.floor(Math.random()*60);
+      var ss = Math.floor(Math.random()*60);
+      out.push({
+        km: km, dur: dur, cad: cad,
+        ts: day.getFullYear()+'-'+pad2(day.getMonth()+1)+'-'+pad2(day.getDate())+' '+pad2(hh)+':'+pad2(mm)+':'+pad2(ss)
+      });
+    }
+    // 同一天最多 perDay 次：超出的往后顺延一天
+    out.sort(function(a,b){ return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0; });
+    var cnt = {};
+    for(var j=0;j<out.length;j++){
+      var key = out[j].ts.slice(0,10);
+      cnt[key] = (cnt[key] || 0) + 1;
+      if(cnt[key] > perDay){
+        for(var step=1; step<400; step++){
+          var nd = new Date(key+'T00:00:00');
+          nd.setDate(nd.getDate()+step);
+          var nk = nd.getFullYear()+'-'+pad2(nd.getMonth()+1)+'-'+pad2(nd.getDate());
+          if(!cnt[nk]){ cnt[nk] = 1; out[j].ts = nk + out[j].ts.slice(10); break; }
+        }
+      }
+    }
+    // 本月一次都没有时，把最近一条挪到本月，保证首页圆点有内容
+    if(out.length){
+      var now = new Date(), pre = now.getFullYear()+'-'+pad2(now.getMonth()+1);
+      if(!out.some(function(r){ return r.ts.indexOf(pre) === 0; })){
+        var r0 = out[out.length-1];
+        var dd = 1 + Math.floor(Math.random()*Math.max(1, now.getDate()));
+        r0.ts = pre+'-'+pad2(dd) + r0.ts.slice(10);
+      }
+    }
+    out.sort(function(a,b){ return a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0; });
+    return out;
+  }
+
+  function sum(plan){
+    var km = 0, dur = 0;
+    plan.records.forEach(function(r){ km += r.km; dur += r.dur; });
+    return { cnt: plan.records.length, km: km, dur: dur };
+  }
+  function monthCount(plan){
+    var now = new Date();
+    var pre = now.getFullYear()+'-'+pad2(now.getMonth()+1);
+    return plan.records.filter(function(r){ return r.ts.indexOf(pre) === 0; }).length;
+  }
+
+  // ---------- 渲染 ----------
+  var S = store;
+
+  function shownName(name){
+    return name || '未命名';
+  }
+
+  function renderHome(){
+    var p = S[S.gender];
+    $('#homeName').textContent = shownName(p.name);
+    $('#monthCnt').textContent = monthCount(p);
+    var mc = Math.min(monthCount(p), 6);
+    var h = '';
+    for(var i=0;i<7;i++){
+      var on = i >= 1 && i <= mc;
+      h += '<div class="dot '+(on?'on':'off')+'">'+(on?'✓':'+')+'</div>';
+    }
+    $('#dots').innerHTML = h;
+    var img = S.gender === 'male' ? 'assets/avatar_m2.png' : 'assets/avatar_f2.png';
+    $('#avatarHome img').src = img;
+    var hd = $('#detHdr');
+    if(hd) hd.src = S.gender === 'male' ? 'assets/det_hdr_m.png' : 'assets/det_hdr_f.png';
+  }
+
+  function renderDetail(){
+    var p = S[S.gender];
+    var t = sum(p);
+    var setT = function(sel, v){ var el = $(sel); if(el) el.textContent = v; };
+    // 就地编辑会把 <b>/次 一起替换掉，这里把结构补回来
+    var _cell = $('#stCntCell');
+    if(_cell && !$('#stCnt')) _cell.innerHTML = '<b id="stCnt"></b><i>次</i>';
+    setT('#detName', p.name);
+    setT('#lvText', p.level);
+    setT('#goalNumV', p.target);
+    setT('#minKmText', '单次不少于' + p.minKm + '公里');
+
+    setT('#planNameText', p.planName);
+    setT('#stCnt', t.cnt);
+    var sk = $('#stKm'); if(sk) sk.textContent = t.km.toFixed(2);
+    var sd = $('#stDur'); if(sd) sd.textContent = fmtDur(t.dur);
+
+    var h = '';
+    p.records.forEach(function(r){
+      var pace = r.dur / Math.max(r.km, 0.01);
+      h += '<div class="rec">'
+         + '<div class="r1"><div class="km">'+r.km.toFixed(2)+'公里'
+         + '<svg viewBox="0 0 8 13"><path d="M1 1l6 5.5L1 12"/></svg></div>'
+         + '<div class="pill-ok">打卡成功</div></div>'
+         + '<div class="r2">'+fmtDur(r.dur)+' ｜ '+fmtPace(pace)+'min/km ｜ '+r.cad+'步/分</div>'
+         + '<div class="r3">'+r.ts+'</div>'
+         + '</div>';
+    });
+    $('#recs').innerHTML = h;
+  }
+
+  var PLAN_ROWS = [
+    {k:'计划名称：', f:function(p){ return p.planName; }, parse:function(t,p){ p.planName = t; }},
+    {k:'计划时间',   f:function(p){ return p.start+' - '+p.end; },
+      parse:function(t,p){ var m = t.match(/(\d{4}-\d{1,2}-\d{1,2})\s*[-—~至]\s*(\d{4}-\d{1,2}-\d{1,2})/); if(m){ p.start=m[1]; p.end=m[2]; } }},
+    {k:'计划目标',   f:function(p){ return p.target+'次'; },
+      parse:function(t,p){
+        var v = parseNum(t); if(v===null) return;
+        var oldT = p.target;
+        p.target = Math.max(1, Math.round(v));
+        var g = S.gender;
+        if(S.n[g] === Math.round(oldT)){ S.n[g] = minRuns(p); p.records = gen(p, S.n[g], p.lv || 1); save(); }
+      }},
+    {k:'单次最低里程', f:function(p){ return p.minKm+'公里'; },
+      parse:function(t,p){ var v = parseNum(t); if(v!==null && v>0) p.minKm = v; }},
+    {k:'单日最高次数', f:function(p){ return p.maxPerDay+'次'; },
+      parse:function(t,p){ var v = parseNum(t); if(v!==null) p.maxPerDay = Math.max(1, Math.round(v)); }},
+    {k:'单次最慢配速', f:function(p){ return fmtPace(p.maxPace)+"'分/公里"; },
+      parse:function(t,p){ var v = parsePace(t); if(v!==null) p.maxPace = v; }},
+    {k:'单次最低步频', f:function(p){ return p.minCadence+'步/分'; },
+      parse:function(t,p){ var v = parseNum(t); if(v!==null) p.minCadence = Math.max(30, Math.round(v)); }},
+    {k:'跑中认证',   f:function(p){ return p.cert; }, parse:function(t,p){ p.cert = t; }},
+    {k:'是否允许中途暂停', f:function(p){ return p.pause; }, parse:function(t,p){ p.pause = t; }},
+    {k:'跑步时段',   f:function(p){ return p.window; },
+      parse:function(t,p){ if(/\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/.test(t)) p.window = t.replace(/\s/g,''); }}
+  ];
+
+  function renderPlan(){
+    var p = S[S.gender];
+    var h = '';
+    PLAN_ROWS.forEach(function(row, i){
+      h += '<div class="plan-row">'
+         + '<div class="k">'+row.k+'</div>'
+         + '<div class="v">'+row.f(p)+'</div>'
+         + '</div>';
+    });
+    $('#planList').innerHTML = h;
+  }
+
+  function renderAll(){ S = store; document.body.dataset.g = store.gender || 'male'; renderHome(); renderDetail(); renderPlan(); }
+
+  // 计划详情：每一行都能点一下就地改（和姓名/次数同一套逻辑）
+  document.addEventListener('click', function(e){
+    var v = e.target.closest('#planList .v');
+    if(!v || v.getAttribute('contenteditable') === 'true') return;
+    var rowEl = v.closest('.plan-row');
+    var idx = Array.prototype.indexOf.call($('#planList').children, rowEl);
+    var row = PLAN_ROWS[idx];
+    if(!row) return;
+    beginEdit(v, function(txt){
+      var p = S[S.gender];
+      row.parse(txt, p);
+      save(); renderAll();
+      toast('已更新：' + row.k.replace(/[：:]$/,''));
+    });
+  });
+
+  function toast(msg){
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('on'); }, 1600);
+  }
+
+  // ---------- 路由 ----------
+  var ORDER = ['search','land','home','detail','plan'];
+  var cur = 0;
+  function buildSkeleton(){
+    var box = $('#skelBars');
+    if(!box) return;
+    var h = '';
+    for(var i=0;i<15;i++) h += '<i'+(i===14?' class="short"':'')+'></i>';
+    box.innerHTML = h;
+  }
+  function showSkeleton(hold){
+    var sk = $('#skel');
+    if(!sk) return;
+    buildSkeleton();
+    sk.classList.add('on');
+    clearTimeout(showSkeleton._t);
+    if(hold) return;
+    showSkeleton._t = setTimeout(function(){ sk.classList.remove('on'); }, /[?&]fast=1/.test(location.search) ? 120 : 1000);
+  }
+  function go(name){
+    var idx = ORDER.indexOf(name);
+    if(idx < 0) return;
+    var _back = (cur >= 0) && (idx < cur);   // 往上一页退
+    if(name === 'detail' && ORDER[cur] === 'home') showSkeleton();
+    if(name !== 'detail'){ var sk = $('#skel'); if(sk) sk.classList.remove('on'); }
+    var screens = [$('#s1'), $('#s0'), $('#s2'), $('#s3'), $('#s4')];
+    screens.forEach(function(el, i){
+      el.classList.remove('on','below');
+      if(i === idx) el.classList.add('on');
+      else if(i < idx) el.classList.add('below');
+    });
+    cur = idx;
+    var l = $('#ldg'); if(l) l.classList.remove('on');
+    if(name === 'detail'){
+      var sc3 = $('#s3scroll');
+      if(sc3) sc3.scrollTop = 0;
+      var nv3 = $('#s3nav');
+      if(nv3) nv3.classList.add('off');
+    }
+    if(name === 'home'){
+      var sc2b = $('#s2 .scroll');
+      if(sc2b) sc2b.scrollTop = 0;
+    }
+    if(name === 'land') scheduleAutoLogin(_back ? 'back' : 'fwd');
+  }
+
+  // 首页：与详情页同构——只有顶栏冻结，头像与背景卡片随内容滚走；滚动后顶栏加一层白色渐隐避免和卡片打架
+  (function(){
+    var sc = $('#s2 .scroll'), nv = $('#s2 .nav');
+    if(!sc || !nv) return;
+    sc.addEventListener('scroll', function(){
+      nv.classList.toggle('scrolled', sc.scrollTop > 8);
+    }, {passive:true});
+  })();
+  // 详情页：顶栏永远冻结，背景卡片/头像随内容滚走
+  (function(){
+    var sc = $('#s3scroll'), nv = $('#s3nav');
+    if(!sc || !nv) return;
+    sc.addEventListener('scroll', function(){
+      if(sc.scrollTop > 42) nv.classList.remove('off');
+      else nv.classList.add('off');
+    }, {passive:true});
+  })();
+  // 初始：登录在搜一搜页（支持 ?s=home 直达，方便截图与分享）
+  var SHOT = /[?&]shot=1/.test(location.search) || /[?&]hidefab=1/.test(location.search);
+  var _GEND = null;
+  if(SHOT) document.body.classList.add('shot');
+  (function(){var q=new URLSearchParams(location.search);var st=q.get('sat'),sb=q.get('sab');if(st!==null)document.documentElement.style.setProperty('--sat',st+'px');
+if(sb!==null)document.documentElement.style.setProperty('--sab',sb+'px');
+  var _g=q.get('g'); if(_g==='female'||_g==='male'){ _GEND=_g; }})();
+var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
+  go(ORDER.indexOf(_q) >= 0 ? _q : 'search');
+  (function(){
+    var m = location.search.match(/[?&]sy=(\d+)/);
+    if(!m) return;
+    function applySY(){
+      var sc = document.querySelectorAll('.screen.on .scroll, .screen.on .s3scroll');
+      for(var i=0;i<sc.length;i++){
+        sc[i].scrollTop = parseInt(m[1],10);
+        sc[i].dispatchEvent(new Event('scroll'));   // 让顶栏等监听同步一次
+      }
+    }
+    applySY();
+    // 字体/图片撑开高度之前 scrollTop 会被夹回 0，加载完再补一次
+    setTimeout(applySY, 160);
+    window.addEventListener('load', function(){ setTimeout(applySY, 60); });
+  })();
+
+  /* 手机竖屏适配：以 390×844 设计稿为基准等比缩放（只做手机竖屏）。
+     策略：缩放比取 min(屏宽/390, 屏高/844) —— 保证整张设计稿永远完整可见、绝不被裁。
+     · 长屏手机（比 390:844 更高更瘦）：按宽度铺满，内部高度随屏拉长（>844），页面自适应。
+     · 矮屏手机（比 390:844 更矮胖，如 iPhone SE / iPhone 8）：按高度缩，左右留窄边居中。
+     高度用 visualViewport，并按 offsetTop/Left 定位：iOS/安卓地址栏收放、
+     微信内置浏览器、软键盘都不会把页面顶飞或吃掉底部。 */
+  (function(){
+    var app = document.getElementById('app');
+    var DESIGN_W = 390, DESIGN_H = 844;
+    function viewport(){
+      var vv = window.visualViewport;
+      var w = vv ? vv.width  : window.innerWidth;
+      var h = vv ? vv.height : window.innerHeight;
+      var top  = vv ? vv.offsetTop  : 0;
+      var left = vv ? vv.offsetLeft : 0;
+      return {w: Math.round(w), h: Math.round(h), top: top, left: left};
+    }
+    function isEditing(){
+      var a = document.activeElement;
+      if(!a) return false;
+      var t = a.tagName;
+      return t === 'INPUT' || t === 'TEXTAREA' || a.isContentEditable === true || a.getAttribute('contenteditable') === 'true';
+    }
+    function fit(){
+      // 软键盘弹出会大幅压缩 visualViewport.height；正在编辑时不要重算，否则整页会缩一下再弹回
+      if(isEditing()) return;
+      var v = viewport(), vw = v.w, vh = v.h;
+      var k = Math.min(vw / DESIGN_W, vh / DESIGN_H);  // 关键：同时满足宽/高，绝不裁切
+      var h = vh / k;                                   // 渲染后高度正好等于视口高
+      var offX = Math.max(0, (vw - DESIGN_W * k) / 2);  // 矮屏左右居中的窄边
+      app.style.width  = DESIGN_W + 'px';
+      app.style.height = h.toFixed(2) + 'px';
+      app.style.transformOrigin = '0 0';
+      app.style.transform = 'translate(' + (v.left + offX).toFixed(1) + 'px,' + v.top + 'px) scale(' + k.toFixed(4) + ')';
+      document.documentElement.style.setProperty('--ma-k', k.toFixed(4));
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', function(){ setTimeout(fit, 120); setTimeout(fit, 400); });
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize', fit);
+      window.visualViewport.addEventListener('scroll', fit);
+    }
+    // 结束编辑 / 键盘收起后再校准
+    document.addEventListener('focusout', function(){ setTimeout(fit, 250); }, true);
+    window.addEventListener('load', fit);
+    setTimeout(fit, 300);
+    setTimeout(fit, 900);
+    window.__maFit = fit;
+  })();
+
+  // ---------- landing 屏：学生登录 → 加载浮层 → 运动首页（进页面即自动走完，不用点） ----------
+  function doLogin(){
+    var box = document.getElementById('ldg');
+    if(!box || box.classList.contains('on')) return;
+    scheduleAutoLogin._done = true;
+    box.classList.add('on');
+    clearTimeout(box._t);
+    box._t = setTimeout(function(){
+      box.classList.remove('on');
+      go('home');
+    }, /[?&]fast=1/.test(location.search) ? 120 : 1050);
+  }
+  function scheduleAutoLogin(dir){
+    if(/[?&]noauto=1/.test(location.search)) return;   // 截图/调试：?noauto=1 停在登录页
+    if(dir === 'back') return;                         // 从首页退回来就停在登录页，不再把用户弹回去
+    if(ORDER[cur] !== 'land') return;
+    clearTimeout(scheduleAutoLogin._t);
+    scheduleAutoLogin._t = setTimeout(doLogin, /[?&]fast=1/.test(location.search) ? 60 : 480);
+  }
+  (function(){
+    var hit = document.getElementById('loginHit');
+    if(!hit) return;
+    hit.addEventListener('click', doLogin);   // 手动点仍然可用，只是不再需要
+  })();
+
+  // 截图用：?ldg=1 直接常显加载浮层
+  if(/[?&]ldg=1/.test(location.search)){ var _lb=document.getElementById('ldg'); if(_lb) _lb.classList.add('on'); }
+
+  document.addEventListener('click', function(e){
+    var g = e.target.closest('[data-go]');
+    if(g){
+      var to = g.getAttribute('data-go');
+      if(to === 'none') return;
+      go(to);
+      return;
+    }
+  });
+
+  // ---------- 点击改名（contenteditable） ----------
+  var EDITING = false;
+
+  function beginEdit(el, commit){
+    if(EDITING) return;
+    EDITING = true;
+    var old = el.textContent;
+    el.setAttribute('contenteditable','true');
+    el.focus();
+    try{
+      var rg = document.createRange();
+      rg.selectNodeContents(el);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(rg);
+    }catch(err){}
+    function done(save){
+      el.removeAttribute('contenteditable');
+      EDITING = false;
+      if(save){
+        var txt = el.textContent.replace(/\s+/g,' ').trim();
+        if(txt && txt !== old){ commit(txt); return; }
+      }
+      if(el.id === 'stCntCell'){ renderDetail(); } else { el.textContent = old; }
+    }
+    el.addEventListener('blur', function h(){ el.removeEventListener('blur', h); done(true); });
+    el.addEventListener('keydown', function k(ev){
+      if(ev.key === 'Enter'){ ev.preventDefault(); el.blur(); }
+      if(ev.key === 'Escape'){ ev.preventDefault(); done(false); }
+    });
+  }
+
+  // 姓名（详情页 + 首页同步）
+  document.addEventListener('click', function(e){
+    var nm = e.target.closest('#detName, #homeName');
+    if(!nm || nm.getAttribute('contenteditable') === 'true') return;
+    beginEdit(nm, function(txt){
+      var p = S[S.gender];
+      p.name = txt;
+      save(); renderHome(); renderDetail();
+    });
+  });
+
+  // 点详情页顶栏的头像：切换男女两套计划（首页头像不再响应，按用户要求只有这一页能切）
+  document.addEventListener('click', function(e){
+    var av = e.target.closest('.h-avatar');
+    if(!av) return;
+    S.gender = S.gender === 'male' ? 'female' : 'male';
+    var p = S[S.gender];
+    if(p.records.length !== S.n[S.gender]) p.records = gen(p, S.n[S.gender], p.lv || 1);
+    save(); renderAll();
+    toast('已切换为' + (S.gender === 'male' ? '男生' : '女生') + '计划');
+  });
+
+  // 跑步水平：点一下就地改，输入 入门/熟练/高手（或 1/2/3），改完按新水平重算全部数据
+  // gen 的 level 档：0 = 配速最快、2 = 最慢。所以高手 -> 0，入门 -> 2
+  var LV_NAMES = {0:'高手', 1:'熟练', 2:'入门'};
+  function parseLv(txt){
+    var t = String(txt).replace(/\s/g,'');
+    if(/高手|大神|进阶|3|3级/.test(t)) return 0;
+    if(/入门|初学|新手|0|1级/.test(t)) return 2;
+    if(/熟练|中等|2|2级/.test(t)) return 1;
+    return null;
+  }
+  document.addEventListener('click', function(e){
+    var l = e.target.closest('#lvText');
+    if(!l || l.getAttribute('contenteditable') === 'true') return;
+    var p = S[S.gender];
+    beginEdit(l, function(txt){
+      var v = parseLv(txt);
+      if(v === null){
+        // 不是水平关键字，就当普通文字（年级）改
+        p.level = txt;
+        save(); renderDetail();
+        toast('已更新：年级');
+        return;
+      }
+      var nv = LV_NAMES[v];
+      p.level = nv;
+      p.lv = v;
+      p.records = gen(p, S.n[S.gender], v);
+      save(); renderAll();
+      toast('已切换跑步水平：' + nv + '，数据已重算');
+    });
+  });
+
+  // 打卡总次数：点一下就地改（和姓名一样），改完按新次数重算全部数据
+  document.addEventListener('click', function(e){
+    var c = e.target.closest('#stCntCell');
+    if(!c || c.getAttribute('contenteditable') === 'true') return;
+    beginEdit(c, function(txt){
+      var v = parseNum(txt);
+      var p = S[S.gender];
+      var n = (v === null) ? S.n[S.gender] : Math.max(0, Math.min(Math.round(v), 400));
+      S.n[S.gender] = n;
+      p.records = gen(p, n, S[S.gender].lv || 1);
+      save(); renderAll();
+      toast('已按 ' + n + ' 次重新生成数据');
+    });
+  });
+
+  if(/[?&]skel=1/.test(location.search)){ setTimeout(function(){ showSkeleton(true); }, 0); }
+
+  store = load();
+  if(_GEND) { store.gender = _GEND; }
+  renderAll();
+  window.__clone = { get store(){ return store; }, go: go, regen: function(n,l,g){ if(g) store.gender=g; var p=store[g||store.gender]; p.records=gen(p,n,l); save(); renderAll(); } };
+})();
+
+/* ---- 卡片进入缩放（参考：向下翻时卡片像被推进来）---- */
+(function(){
+  var sc = document.querySelector('.s2 .scroll');
+  if(!sc) return;
+  var cards = [].slice.call(sc.querySelectorAll('.qa, .tipsimg'));
+  var raf = 0;
+  function upd(){
+    raf = 0;
+    var vh = sc.clientHeight || 1, base = sc.getBoundingClientRect().top;
+    for(var i=0;i<cards.length;i++){
+      var c = cards[i], r = c.getBoundingClientRect();
+      var top = (r.top - base) / vh;                 /* 0=滚动区顶, 1=底 */
+      var p = Math.max(0, Math.min(1, 1 - (top - .28) / .62));
+      var s = 0.92 + 0.08 * p;
+      c.style.transform = 'scale(' + s.toFixed(4) + ')';
+      c.style.transformOrigin = '50% 0';
+    }
+  }
+  function onScroll(){ if(!raf) raf = requestAnimationFrame(upd); }
+  sc.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(rm && rm.matches){ cards.forEach(function(c){ c.style.transform='none'; }); return; }
+  upd();
+})();
+
+</script>
+
+<!-- 返回大厅：本作跳过门牌页直接进入游戏，这里给一个贴左下角的漂浮返回键（在所有屏之上）。
+     详情页底部有「打卡」操作条（.bar-bottom，高约 77px），用 :has() 让它自动上抬避让。 -->
+<style>
+  #backLobby{
+    position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;
+    display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 13px 0 10px;
+    background:rgba(255,255,255,.92);color:#2C3037;font-size:13px;font-weight:600;line-height:1;
+    border:1.5px solid rgba(36,29,24,.22);border-radius:16px;
+    box-shadow:0 2px 10px rgba(20,40,70,.16);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  #backLobby:hover{background:#fff;border-color:rgba(36,29,24,.4);}
+  #backLobby:active{transform:scale(.97);}
+  #backLobby:focus-visible{outline:3px solid #3f7c72;outline-offset:3px;}
+  body:has(.screen.on .bar-bottom) #backLobby{ bottom: calc(89px + env(safe-area-inset-bottom)); }
+</style>
+<a id="backLobby" href="../" aria-label="返回大厅">
+  <svg viewBox="0 0 12 21" style="width:8px;height:14px;flex:none"><path d="M10.5 1.2 2 10.5l8.5 9.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  大厅
+</a>
+</body>
+</html>

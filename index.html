@@ -346,6 +346,122 @@
     .soon-art { width: min(250px, 70%); }
   }
 
+  /* ---------- 神秘作品：开始游戏按钮（占位卡上的可点按钮，不走整卡链接） ---------- */
+  .start-btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    padding: 9px 20px;
+    background: var(--butter);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 rgba(36, 29, 24, .82);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+
+  .start-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(36, 29, 24, .82); }
+  .start-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(36, 29, 24, .82); }
+  .start-btn:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 4px; }
+
+  /* ---------- 口令弹窗 ---------- */
+  .pw-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(36, 29, 24, .44);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+
+  .pw-mask[hidden] { display: none !important; }
+
+  .pw-box {
+    position: relative;
+    width: min(360px, 100%);
+    padding: 26px 24px 22px;
+    background: var(--paper-lift);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 rgba(36, 29, 24, .82);
+  }
+
+  .pw-box h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    letter-spacing: .03em;
+    margin: 0 0 6px;
+  }
+
+  .pw-sub { margin: 0 0 16px; font-size: 13px; color: var(--ink-soft); }
+
+  .pw-in {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 16px;
+    font-family: var(--sans);
+    color: var(--ink);
+    background: #fffdf5;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    outline: none;
+  }
+
+  .pw-in:focus { border-color: var(--sea-deep); box-shadow: 0 0 0 3px rgba(63, 124, 114, .22); }
+
+  .pw-err { min-height: 18px; margin: 8px 0 0; font-size: 12.5px; color: #c0392b; }
+
+  .pw-go {
+    margin-top: 10px;
+    width: 100%;
+    height: 46px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--butter);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 rgba(36, 29, 24, .82);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+
+  .pw-go:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(36, 29, 24, .82); }
+  .pw-go:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(36, 29, 24, .82); }
+  .pw-go:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 3px; }
+
+  .pw-x {
+    position: absolute;
+    right: 10px;
+    top: 8px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .pw-x:hover { color: var(--ink); background: rgba(36, 29, 24, .06); }
+  .pw-x:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 2px; }
+
   /* ---------- about ---------- */
   .about {
     margin-top: 46px;
@@ -387,6 +503,12 @@
   }
 
   .about .meta a { word-break: break-all; }
+
+  /* 联系方式第二行没有标签，用空占位对齐到和 b 相同的缩进 */
+  .about .meta .meta-pad {
+    display: inline-block;
+    min-width: 5.2em;
+  }
 
   footer {
     margin-top: 44px;
@@ -490,7 +612,27 @@
       </div>
     </article>
 
-    <!-- 第四件还没定下来，先占个位：不给链接，点不进任何地方 -->
+    <!-- 神秘作品：图片和「敬请期待」占位卡一样的点阵底图；不给整卡链接，
+         「开始游戏」按钮点击弹出口令框，输对才进 campus-run。
+         卡片本身不是 <a>，唯一的可点元素是这个 button（符合 5.4.3）。 -->
+    <article class="featured soon mystery">
+      <div class="shot">
+        <div class="soon-art" aria-hidden="true">
+          <span class="soon-mark">?</span>
+          <span class="soon-label">SECRET</span>
+        </div>
+      </div>
+      <div class="body">
+        <p class="kicker">04 / 神秘作品</p>
+        <div class="title-row">
+          <h2>神秘作品</h2>
+        </div>
+        <p>一件还不方便公开示人的小东西。知道口令的话，可以进去看看。</p>
+        <button type="button" class="start-btn" id="mysteryStart">开始游戏</button>
+      </div>
+    </article>
+
+    <!-- 第五张：占位卡，放在最后（倒数第一） -->
     <article class="featured soon">
       <div class="shot">
         <div class="soon-art" aria-hidden="true">
@@ -499,7 +641,7 @@
         </div>
       </div>
       <div class="body">
-        <p class="kicker">04 / 敬请期待</p>
+        <p class="kicker">05 / 敬请期待</p>
         <div class="title-row">
           <h2>敬请期待</h2>
         </div>
@@ -517,6 +659,8 @@
       <p class="meta">
         <b>联系</b><a href="mailto:1649198167@qq.com">1649198167@qq.com</a>
         <br><b>VX</b>yumao62
+        <br><b>关注</b>@羽教主（抖音、快手、视频号、小红书）
+        <br><span class="meta-pad"></span>@羽教主_（哔哩哔哩）
       </p>
     </div>
   </section>
@@ -526,5 +670,110 @@
   </footer>
 
 </div>
+
+<!-- 神秘作品口令弹窗 -->
+<div class="pw-mask" id="pwMask" hidden>
+  <div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <button type="button" class="pw-x" id="pwClose" aria-label="关闭">×</button>
+    <h3 id="pwTitle">请输入口令</h3>
+    <p class="pw-sub">这件神秘作品暂不公开，输对口令即可进入。</p>
+    <form id="pwForm" autocomplete="off">
+      <input type="password" class="pw-in" id="pwInput" name="pw" maxlength="64"
+             autocomplete="current-password" inputmode="text" enterkeyhint="go"
+             aria-label="口令" placeholder="口令">
+      <p class="pw-err" id="pwErr" role="alert"></p>
+      <button type="submit" class="pw-go">进入</button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  var mask = document.getElementById('pwMask');
+  var input = document.getElementById('pwInput');
+  var err = document.getElementById('pwErr');
+  var form = document.getElementById('pwForm');
+  var GO_URL = './campus-run/';
+  // 口令只存 SHA-256，不落明文；sha256("zfy最帅")
+  var PASS_SHA = '64597c06dd8b8bba16705f4d52293269479011a1a5307dfe18172718c1f67744';
+
+  function openMask() {
+    err.textContent = '';
+    mask.hidden = false;
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 30);
+  }
+  function closeMask() {
+    mask.hidden = true;
+    input.value = '';
+    err.textContent = '';
+  }
+  function hex(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  }
+  // 优先用 Web Crypto（https / 线上可用）；不可用时用纯 JS 兜底（http 内网调试）
+  function sha256(text) {
+    if (window.crypto && window.crypto.subtle && window.isSecureContext) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(hex);
+    }
+    return Promise.resolve(sha256Fallback(text));
+  }
+  function sha256Fallback(ascii) {
+    // Compact SHA-256 over UTF-8 bytes (sync, no deps)
+    var bytes = new TextEncoder().encode(ascii), i, j;
+    var K = [1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var H = [1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];
+    var l = bytes.length, bitLen = l * 8;
+    var k = (l + 9 + 63) & ~63;
+    var m = new Uint8Array(k);
+    m.set(bytes); m[l] = 0x80;
+    m[k - 4] = (bitLen >>> 24) & 255; m[k - 3] = (bitLen >>> 16) & 255; m[k - 2] = (bitLen >>> 8) & 255; m[k - 1] = bitLen & 255;
+    var w = new Int32Array(64);
+    for (i = 0; i < k; i += 64) {
+      for (j = 0; j < 16; j++) { w[j] = (m[i + j*4]<<24) | (m[i + j*4+1]<<16) | (m[i + j*4+2]<<8) | m[i + j*4+3]; }
+      for (j = 16; j < 64; j++) { var s0 = rotr(w[j-15],7)^rotr(w[j-15],18)^(w[j-15]>>>3), s1 = rotr(w[j-2],17)^rotr(w[j-2],19)^(w[j-2]>>>10); w[j] = (w[j-16] + s0 + w[j-7] + s1)|0; }
+      var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+      for (j = 0; j < 64; j++) {
+        var S1 = rotr(e,6)^rotr(e,11)^rotr(e,25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[j] + w[j])|0;
+        var S0 = rotr(a,2)^rotr(a,13)^rotr(a,22), maj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + maj)|0;
+        h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+      }
+      H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0;
+      H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+    }
+    var out = '';
+    for (i = 0; i < 8; i++) { out += (H[i]>>>0).toString(16).padStart(8, '0'); }
+    return out;
+  }
+
+  document.getElementById('mysteryStart').addEventListener('click', openMask);
+  document.getElementById('pwClose').addEventListener('click', closeMask);
+  mask.addEventListener('mousedown', function (e) { if (e.target === mask) closeMask(); });
+  document.addEventListener('keydown', function (e) {
+    if (mask.hidden) return;
+    if (e.key === 'Escape') closeMask();
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value;
+    err.textContent = '';
+    sha256(v).then(function (hexv) {
+      if (hexv === PASS_SHA) {
+        closeMask();
+        location.href = GO_URL;
+      } else {
+        err.textContent = '口令不对，再想想？';
+        input.value = '';
+        try { input.focus(); } catch (_) {}
+      }
+    }).catch(function () {
+      err.textContent = '校验出错了，请刷新再试。';
+    });
+  });
+})();
+</script>
 </body>
 </html>
