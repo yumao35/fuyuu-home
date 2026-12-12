@@ -8,7 +8,7 @@
    - activate 把上一版缓存里的资源整批迁移进新缓存再删旧缓存。
    - 每服务一个资源就向页面 postMessage 一次真实计数，页面据此显示进度。 */
 
-const VERSION = "msg-split-v11";
+const VERSION = "msg-split-v12";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
 const OLD_ANY = /^msg-split-v\d+-(asset|game)$/;
@@ -44,13 +44,31 @@ function isAudio(url) {
   return url.pathname.indexOf("/assets/audio/") !== -1;
 }
 
+/* 2026-12-12 实测重排（各测 2MB 的 App3D + 337KB 的 planet.drc，本机山东移动）：
+     gh-proxy.com  439 KB/s（2MB 4.7s） / ghfast.top 369 KB/s（5.5s）
+     gcore         193 KB/s（10.6s）/ testingcf 174 KB/s（11.7s）/ fastly 116 KB/s（17.6s）
+     cdn.jsdelivr  直接 403，已移除
+   前两个是 raw.githubusercontent 的代理（CORS 已开、带 query 也能过），
+   比 jsDelivr 快一倍且壳的 freshness 更好（raw 5 分钟 vs jsDelivr 按分支十几小时）。
+   jsDelivr 留作后备，防止代理站临时抽风。 */
 const MIRRORS = [
+  "https://gh-proxy.com/https://raw.githubusercontent.com/yumao35/fuyuu-home/main",
+  "https://ghfast.top/https://raw.githubusercontent.com/yumao35/fuyuu-home/main",
   "https://gcore.jsdelivr.net/gh/yumao35/fuyuu-home@main",
   "https://testingcf.jsdelivr.net/gh/yumao35/fuyuu-home@main",
-  "https://fastly.jsdelivr.net/gh/yumao35/fuyuu-home@main",
-  "https://cdn.jsdelivr.net/gh/yumao35/fuyuu-home@main"
+  "https://fastly.jsdelivr.net/gh/yumao35/fuyuu-home@main"
 ];
-const CDN_TIMEOUT = 20000;
+/* 竞速预算。旧值是「四路并发 + 20 秒超时」，最坏情况要 20.5 秒才回落同源
+   （_zh2/race_test.mjs 复刻时序实测 20,508 ms）——这就是"SW 明明在，二次打开
+   还是特别慢"的量化原因：四个镜像全静默超时，用户就盯着遮罩等 20 秒。
+   实测镜像快慢：gh-proxy 439 KB/s > ghfast 369 > gcore 193 > testingcf 174 > fastly 116。
+   现在是「三路并发（覆盖三种不同基础设施：两个 raw 代理 + 一个 jsDelivr 边缘）、
+   4 秒不回就放弃、全部失败立刻回落同源」。
+   为什么不排第二梯队：镜像黑洞是整条链路的问题（实测把域名指到不可达 IP，
+   三个梯队要 12.3 秒才回源，而真实失败的往往一起失败），多排梯队只是把白等
+   拉长。真失败了还有 60 秒冷却期，期间全部走同源。 */
+const CDN_TIMEOUT = 4000;
+const RACE_NOW = 3;
 /* 本地起服务器调试时别去拉 CDN。想在本机验证竞速逻辑：注册时写成 sw.js?cdn=1。 */
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(self.location.hostname)
   && !/[?&]cdn=1/.test(self.location.search);
@@ -106,32 +124,62 @@ function noteServed() {
    赢家失败（超时/非 2xx）就清空重竞速。 */
 let winnerBase = null;
 const mirrorAlive = {};
+/* 全部镜像都连不上时，本页剩下的资源不该每个都再白等 3 个梯队。
+   进冷却期后直接走同源；过了冷却期（网络可能已恢复）再重新试镜像。 */
+const DEAD_COOLDOWN = 60000;
+let deadUntil = 0;
 
-function raceAll(pathname, ms) {
+/* 分梯队竞速：第一梯队只开 RACE_NOW 路（按实测快慢排序：gcore > testingcf >
+   fastly > cdn），ms 内没人给出响应才进下一梯队。
+   关键点：全部失败（RST / DNS / 403）必须**立刻**回落同源，不能干等缩时器 ——
+   旧实现在"四路全失败"时要等 20,508 ms 才回源，这正是"SW 明明在还特别慢"的根因。
+   只有静默黑洞（连上了但不回包）才需要靠 abort 定时器兜底。 */
+function raceTier(bases, pathname, ms) {
   return new Promise((resolve) => {
+    if (!bases.length) return resolve(null);
     const ctrls = [];
     let settled = false;
+    let pending = bases.length;
     const finish = (value, winnerCtrl) => {
       if (settled) return;
       settled = true;
       ctrls.forEach((c) => { if (c !== winnerCtrl) { try { c.abort(); } catch (e) {} } });
       resolve(value);
     };
-    MIRRORS.forEach((base) => {
-      if (mirrorAlive[base] === false) return;
+    bases.forEach((base) => {
       const ctrl = new AbortController();
       ctrls.push(ctrl);
       const t = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms);
       fetch(base + pathname, { signal: ctrl.signal, mode: "cors", credentials: "omit" })
         .then((r) => {
           clearTimeout(t);
-          if (r && r.ok) { finish({ res: r, base }, ctrl); }
-          else if (mirrorAlive[base] === undefined) mirrorAlive[base] = false;
+          if (r && r.ok) { finish({ res: r, base }, ctrl); return; }
+          if (mirrorAlive[base] === undefined) mirrorAlive[base] = false;
+          if (--pending === 0) finish(null);
         })
-        .catch(() => { clearTimeout(t); });
+        .catch(() => {
+          clearTimeout(t);
+          if (--pending === 0) finish(null);
+        });
     });
+    /* 兜底比单路超时再多 500ms，避免 abort 之后 promise 迟迟不落 */
     setTimeout(() => finish(null), ms + 500);
   });
+}
+
+async function raceAll(pathname, ms) {
+  let alive = MIRRORS.filter((b) => mirrorAlive[b] !== false);
+  /* 全被标记成死链时清空重来：SW 活得比一次导航久，一次 5xx 不该让整场会话
+     从此只能用同源。宁可多试一次，也不要静默降级成改造前的速度。 */
+  if (!alive.length) {
+    for (const k of Object.keys(mirrorAlive)) delete mirrorAlive[k];
+    alive = MIRRORS.slice();
+  }
+  for (let i = 0; i < alive.length; i += RACE_NOW) {
+    const win = await raceTier(alive.slice(i, i + RACE_NOW), pathname, ms);
+    if (win) return win;
+  }
+  return null;
 }
 
 async function fetchOne(base, pathname, ms) {
@@ -145,14 +193,21 @@ async function fetchOne(base, pathname, ms) {
 }
 
 async function getFromMirror(pathname, ms) {
+  /* 冷却期内直接放弃镜像：实测镜像全死时，每个资源都要白等三个梯队
+     才开始回落同源，98 个资源叠起来就是「一直卡着不动」。 */
+  if (Date.now() < deadUntil) return null;
   if (winnerBase) {
     const r = await fetchOne(winnerBase, pathname, ms).catch(() => null);
     if (r) return r;
     winnerBase = null; /* 赢家这次失手，重竞速 */
   }
   const win = await raceAll(pathname, ms);
-  if (!win) return null;
+  if (!win) {
+    deadUntil = Date.now() + DEAD_COOLDOWN;
+    return null;
+  }
   winnerBase = win.base;
+  deadUntil = 0;
   return win.res;
 }
 
@@ -205,12 +260,44 @@ self.addEventListener("message", (event) => {
   }
 });
 
+/* 镜像给回的 Content-Type 不可信：实测 gh-proxy.com / ghfast.top 把 .js 一律
+   回成 text/plain（它们是 raw 代理，按扩展名猜不出来正确类型），而浏览器对
+   <script type="module"> 和 worker 有严格 MIME 校验 —— text/plain 会直接报
+   "Expected a JavaScript module script but the server responded with a MIME type of text/plain"，
+   整个游戏白屏。wasm 同理：instantiateStreaming 只认 application/wasm。
+   所以凡是经镜像拿到的响应，一律按扩展名重写 Content-Type，不看镜像的。 */
+const MIME = {
+  js: "application/javascript; charset=utf-8",
+  mjs: "application/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  wasm: "application/wasm",
+  html: "text/html; charset=utf-8",
+  json: "application/json; charset=utf-8",
+  font: "application/octet-stream",
+  drc: "application/octet-stream",
+  ktx2: "image/ktx2",
+  icon: "application/octet-stream",
+  ogg: "audio/ogg",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  avif: "image/avif",
+  svg: "image/svg+xml"
+};
+function fixHeaders(res, pathname) {
+  const headers = new Headers(res.headers);
+  const ext = (pathname.split("?")[0].split(".").pop() || "").toLowerCase();
+  if (MIME[ext]) headers.set("content-type", MIME[ext]);
+  return headers;
+}
+
 /* 缓存里存过的响应可能是当时直接从 CDN 拿的，它的 url 就是 CDN 地址。
    模块脚本拿它当 base 拼 new Worker(...)，就成了跨域 worker，浏览器拒绝。
-   命中时若发现不是同源地址，重新包一层把 url 抹掉。 */
-async function sameOriginCopy(res) {
-  const buf = await res.arrayBuffer();
-  return new Response(buf, { status: 200, statusText: "OK", headers: new Headers(res.headers) });
+   命中时若发现不是同源地址，重新包一层把 url 抹掉。
+   注意：body 只能读一次，所以要先用 arrayBuffer() 取出字节，再各包一份
+   （缓存一份、返回一份），不能对同一个 Response 读两遍。 */
+function rewrap(buf, headers) {
+  return new Response(buf, { status: 200, statusText: "OK", headers: new Headers(headers) });
 }
 
 async function serveAsset(req, url) {
@@ -220,10 +307,15 @@ async function serveAsset(req, url) {
   if (hit) {
     noteServed();
     notePath(url.pathname);
-    if (hit.url && hit.url.indexOf(self.location.origin) !== 0) {
-      const fixed = await sameOriginCopy(hit);
-      cache.put(req, await sameOriginCopy(fixed)).catch(() => {});
-      return fixed;
+    /* 只有「缓存的响应带着别处（CDN）的绝对地址」才需要重包。
+       注意 hit.url 可能是空串（我们自己 rewrap 出来的 Response 就没有 url），
+       空串并不等于"跨源"，用 "/" 开头判断即可；否则每个缓存命中都要把
+       整份字节读一遍再写回缓存，暖启动反而更慢（实测踩过）。 */
+    if (hit.url && hit.url.charAt(0) !== "/" && hit.url.indexOf(self.location.origin) !== 0) {
+      const buf = await hit.arrayBuffer();
+      const headers = fixHeaders(hit, url.pathname);
+      cache.put(req, rewrap(buf, headers)).catch(() => {});
+      return rewrap(buf, headers);
     }
     return hit;
   }
@@ -235,9 +327,10 @@ async function serveAsset(req, url) {
          直接丢回去时模块的 import.meta.url 会变成 CDN 的绝对地址，引擎拿它拼
          new Worker(new URL("./glyphworker-*.js", import.meta.url))，就变成了
          跨域 worker —— 浏览器直接拒绝（Failed to construct 'Worker'），画面再也出不来。
-         自己 new 一个 Response，它的 url 是空的，模块就按同源请求地址解析。 */
+         自己 new 一个 Response，它的 url 是空的，模块就按同源请求地址解析。
+         顺带把镜像的 MIME 纠正掉（见 fixHeaders 注释）。 */
       const buf = await res.arrayBuffer();
-      const headers = new Headers(res.headers);
+      const headers = fixHeaders(res, url.pathname);
       const wrapped = new Response(buf, { status: 200, statusText: "OK", headers });
       cache.put(req, new Response(buf, { status: 200, statusText: "OK", headers })).catch(() => {});
       noteServed();
