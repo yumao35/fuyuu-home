@@ -8,7 +8,7 @@
    - activate 把上一版缓存里的资源整批迁移进新缓存再删旧缓存。
    - 每服务一个资源就向页面 postMessage 一次真实计数，页面据此显示进度。 */
 
-const VERSION = "msg-split-v12";
+const VERSION = "msg-split-v13";
 const GAME_CACHE = VERSION + "-game";
 const ASSET_CACHE = VERSION + "-asset";
 const OLD_ANY = /^msg-split-v\d+-(asset|game)$/;
@@ -44,31 +44,36 @@ function isAudio(url) {
   return url.pathname.indexOf("/assets/audio/") !== -1;
 }
 
-/* 2026-12-12 实测重排（各测 2MB 的 App3D + 337KB 的 planet.drc，本机山东移动）：
-     gh-proxy.com  439 KB/s（2MB 4.7s） / ghfast.top 369 KB/s（5.5s）
-     gcore         193 KB/s（10.6s）/ testingcf 174 KB/s（11.7s）/ fastly 116 KB/s（17.6s）
-     cdn.jsdelivr  直接 403，已移除
-   前两个是 raw.githubusercontent 的代理（CORS 已开、带 query 也能过），
-   比 jsDelivr 快一倍且壳的 freshness 更好（raw 5 分钟 vs jsDelivr 按分支十几小时）。
-   jsDelivr 留作后备，防止代理站临时抽风。 */
+/* 2026-12-12 二次实测（同一个 2 MB 的 App3D，连测三轮取中位，本机山东移动）：
+     raw.githubusercontent.com  930 KB/s   ← 直连 GitHub 的原始文件服务，最快
+     fastly.jsdelivr.net        884 KB/s
+     gh-proxy.com               673 KB/s
+     ghfast.top                 265 KB/s
+     gcore / testingcf          更慢，且 cdn.jsdelivr.net 直接 403
+   raw.githubusercontent 自带 Access-Control-Allow-Origin: *（已实测），
+   CORS 无障碍；但它对 .js/.drc 一律回 text/plain + nosniff，必须靠 fixHeaders 纠正。
+   它被墙时才轮得到代理站（gh-proxy / ghfast）——之前只排代理站，是因为没意识
+   到 raw 本身可用，等于每次都在给代理站交过路费。 */
 const MIRRORS = [
+  "https://raw.githubusercontent.com/yumao35/fuyuu-home/main",
+  "https://fastly.jsdelivr.net/gh/yumao35/fuyuu-home@main",
   "https://gh-proxy.com/https://raw.githubusercontent.com/yumao35/fuyuu-home/main",
   "https://ghfast.top/https://raw.githubusercontent.com/yumao35/fuyuu-home/main",
   "https://gcore.jsdelivr.net/gh/yumao35/fuyuu-home@main",
-  "https://testingcf.jsdelivr.net/gh/yumao35/fuyuu-home@main",
-  "https://fastly.jsdelivr.net/gh/yumao35/fuyuu-home@main"
+  "https://testingcf.jsdelivr.net/gh/yumao35/fuyuu-home@main"
 ];
 /* 竞速预算。旧值是「四路并发 + 20 秒超时」，最坏情况要 20.5 秒才回落同源
    （_zh2/race_test.mjs 复刻时序实测 20,508 ms）——这就是"SW 明明在，二次打开
    还是特别慢"的量化原因：四个镜像全静默超时，用户就盯着遮罩等 20 秒。
-   实测镜像快慢：gh-proxy 439 KB/s > ghfast 369 > gcore 193 > testingcf 174 > fastly 116。
-   现在是「三路并发（覆盖三种不同基础设施：两个 raw 代理 + 一个 jsDelivr 边缘）、
-   4 秒不回就放弃、全部失败立刻回落同源」。
-   为什么不排第二梯队：镜像黑洞是整条链路的问题（实测把域名指到不可达 IP，
-   三个梯队要 12.3 秒才回源，而真实失败的往往一起失败），多排梯队只是把白等
-   拉长。真失败了还有 60 秒冷却期，期间全部走同源。 */
-const CDN_TIMEOUT = 4000;
-const RACE_NOW = 3;
+   现在：所有存活镜像**一路**并发（不分梯队）、拿到响应头即赢、全败立刻回落同源。
+   ⚠️ 为什么绝不分梯队：Chrome 对黑洞连接（域名指向不可达 IP）abort 后仍要 5~6 秒
+   才落 promise（Node 32 路探针实测同样 ~5.5s）。raceTier 的兜底定时器虽然能在
+   ms+500 处 resolve null，但**每多一个梯队就多付一次这个钱包** —— 6 个镜像拆
+   两梯队实测首字节 10.3 秒，比单梯队 5.5 秒整整慢一倍。梯度设计在「响应慢」时
+   看似省流量，在真实故障（黑洞，一起全死）时纯属加倍惩罚。
+   稳态靠 winnerBase 粘住赢家，之后只发一路，不浪费带宽。 */
+const CDN_TIMEOUT = 5000;
+const RACE_NOW = 6;
 /* 本地起服务器调试时别去拉 CDN。想在本机验证竞速逻辑：注册时写成 sw.js?cdn=1。 */
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(self.location.hostname)
   && !/[?&]cdn=1/.test(self.location.search);
