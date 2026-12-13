@@ -63,6 +63,21 @@
     padding: calc(34px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) 26px calc(4px + env(safe-area-inset-left));
   }
 
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+
+  .back {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--ink-soft);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .18s ease;
+  }
+
+  .back:hover, .back:focus-visible { color: var(--ink); }
+
   .mark {
     font-family: var(--serif);
     font-size: clamp(30px, 5.4vw, 44px);
@@ -513,9 +528,12 @@
 <div class="wrap">
 
   <header class="top">
-    <h1 class="mark"><a href="https://fuyuu.top">fuyuu<span>.</span>top</a></h1>
+    <div class="brand">
+      <a class="back" href="../" aria-label="返回大厅" title="返回大厅">← 大厅</a>
+      <h1 class="mark"><a href="../">fuyuu<span>.</span>top</a></h1>
+    </div>
     <nav>
-      <a href="https://fuyuu.top/#works">作品</a>
+      <a href="../#works">作品</a>
       <a href="#about">关于</a>
     </nav>
   </header>
