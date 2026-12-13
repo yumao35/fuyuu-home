@@ -1388,6 +1388,55 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
   }
 </style>
 <div id="__statusbar" aria-hidden="true"></div>
+
+<!-- 常驻「全局」按钮（照信使做法）：普通浏览器里地址栏/工具栏只能靠 requestFullscreen 收起，
+     而它必须落在用户手势里——给一颗随时能点的圆钮，别再赌「第一下点屏」。
+     独立 PWA（从桌面图标打开）本就没有地址栏，此时不动系统状态栏，只留手机自带状态栏。 -->
+<style>
+  #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:99990;
+        text-align:center;font-size:13px;color:#2c4a63;letter-spacing:.06em;pointer-events:none;
+        opacity:.92;transition:opacity .3s;text-shadow:0 1px 2px rgba(255,255,255,.65);}
+  #fsBtn{display:none;position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:99991;
+         width:46px;height:46px;border-radius:50%;border:none;background:rgba(44,74,99,.72);color:#eaf3fb;
+         align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;
+         backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.22);}
+  body.touch-ui #fsBtn{display:flex;}
+  #fsBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  #fsBtn .fs-x{display:none;}
+  #fsBtn.on .fs-x{display:block;} #fsBtn.on .fs-e{display:none;}
+  /* 进入全局后清场：右下圆钮与中下提示一起收掉，贴合「只留系统状态栏」的观感 */
+  body.fs-on #fsBtn, body.fs-on #hint{display:none !important;}
+</style>
+<button type="button" id="fsBtn" aria-label="全局显示" title="全局显示">
+  <svg class="fs-e" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
+  <svg class="fs-x" viewBox="0 0 24 24"><path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/></svg>
+</button>
+<div id="hint">轻点画面 · 全局游玩</div>
+<script>
+(function(){
+  function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);}
+  function isTouch(){try{if(matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches)return true;}catch(e){}return (navigator.maxTouchPoints||0)>0;}
+  function isStandalone(){try{if(matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:minimal-ui)').matches||matchMedia('(display-mode:fullscreen)').matches)return true;}catch(e){}return navigator.standalone===true;}
+  function exitFS(){var d=document;try{if(d.exitFullscreen)return d.exitFullscreen();if(d.webkitExitFullscreen)return d.webkitExitFullscreen();if(d.mozCancelFullScreen)return d.mozCancelFullScreen();if(d.msExitFullscreen)return d.msExitFullscreen();}catch(e){}return Promise.resolve();}
+  var btn=document.getElementById('fsBtn'), hint=document.getElementById('hint');
+  function upd(){
+    var f=isFull();
+    document.body.classList.toggle('fs-on',f);
+    /* 独立 PWA 打开时本就没有地址栏，且要不抢占系统状态栏 —— 全局按钮无意义，隐藏 */
+    document.body.classList.toggle('touch-ui', isTouch() && !isStandalone());
+    if(btn){btn.classList.toggle('on',f);btn.setAttribute('aria-label',f?'退出全局':'全局显示');btn.title=f?'退出全局':'全局显示';}
+    if(hint){hint.textContent=f?'已进入全局':'轻点画面 · 全局游玩';}
+  }
+  function toggle(){if(isFull()){exitFS().then(upd,upd);}else{if(window.__goFull)window.__goFull();setTimeout(upd,120);}}
+  if(btn){
+    btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggle();},{passive:false});
+    btn.addEventListener('pointerdown',function(e){e.stopPropagation();},{passive:true});
+    btn.addEventListener('touchstart',function(e){e.stopPropagation();},{passive:true});
+  }
+  ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(function(t){document.addEventListener(t,upd,{passive:true});});
+  upd();
+})();
+</script>
 <script>
 /* 注册 Service Worker：让 Chrome/安卓可「添加到主屏幕」，以独立应用(standalone)打开，
    只剩手机自带状态栏、无浏览器地址栏/工具栏（与支付宝小程序一致）。file:// 或旧浏览器静默跳过。 */

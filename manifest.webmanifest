@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "阳光校园跑",
+  "short_name": "校园跑",
+  "description": "山东财经大学 · 阳光校园跑（以独立全屏打开）",
+  "start_url": "./?campusrun=1",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#F5F9FF",
+  "theme_color": "#F5F9FF",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

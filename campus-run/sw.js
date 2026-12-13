@@ -1,7 +1,7 @@
 /* 阳光校园跑 PWA Service Worker
    目的：让页面可「添加到主屏幕」并以独立应用(standalone)打开 —— 只剩手机系统状态栏、无浏览器地址栏/工具栏。
    策略：核心壳 app-shell 预缓存（cache-first），其余同源资源按需缓存（stale-while-revalidate），失败回退网络。 */
-const VERSION = 'campus-run-v1';
+const VERSION = 'campus-run-v3';
 const SHELL = [
   './',
   './index.html',
@@ -30,10 +30,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // 只管同源
 
-  // 导航请求：网络优先，失败回退缓存的 index.html（离线可开）
+  // 导航请求：网络优先，且绕开浏览器 HTTP 缓存（cache:'no-store'）——壳更新后
+  // 老用户第一次打开就能拿到新壳，不用等 max-age 过期；拿不到再回退缓存的 index.html（离线可开）
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).catch(() => caches.match('./index.html'))
+      fetch(req, { cache: 'no-store' }).catch(() => caches.match('./index.html'))
     );
     return;
   }

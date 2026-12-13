@@ -6,9 +6,19 @@
 <title>fuyuu · 交互作品</title>
 <meta name="description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
 <meta name="theme-color" content="#f6efdd">
-<!-- 神秘作品（campus-run PWA）的安装元数据：让「创建桌面」能触发原生安装/主屏快捷方式，
-     start_url 与 scope 相对 manifest 解析到 /campus-run/，装好后从桌面打开即独立全屏。 -->
-<link rel="manifest" href="./campus-run/manifest.webmanifest">
+<!-- 神秘作品（阳光校园跑）的安装元数据：root 作用域清单，让「创建桌面」能触发原生安装。
+     清单 scope=/、start_url=/?campusrun=1；点桌面图标打开后本页立即跳 /campus-run/，以独立全屏呈现
+     （只剩系统状态栏，无浏览器地址栏，与支付宝小程序一致）。 -->
+<link rel="manifest" href="./manifest.webmanifest">
+<script>
+/* 从「创建桌面」装出的快捷方式启动（start_url 带 ?campusrun=1）：立即进校园跑，用 replace 不留历史，返回键不再回到大厅。
+   普通访问大厅不带该参数，一切照旧。 */
+if (/[?&]campusrun=1/.test(location.search)) { location.replace('./campus-run/'); }
+/* 注册根作用域 SW：Chrome/安卓据此判定「可安装」，beforeinstallprompt 才会 fire，创建桌面才能弹原生安装。 */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+}
+</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="fuyuu · 交互作品">
 <meta property="og:description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
