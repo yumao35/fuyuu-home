@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- 全屏 App 化：iOS 独立 WebApp + PWA 可安装，隐藏浏览器地址栏/工具栏，只保留系统状态栏 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="阳光校园跑">
+<meta name="theme-color" content="#F5F9FF">
+<link rel="manifest" href="manifest.webmanifest">
 <title>山东财经大学 · 阳光校园跑</title>
 <style>
 :root{
@@ -65,6 +72,7 @@ body{
   width:26px;height:26px;display:flex;align-items:center;justify-content:center;
   margin-left:-4px;cursor:pointer;
 }
+a.nav .back, a.back{color:inherit;text-decoration:none;}
 .nav .back svg{width:14.2px;height:21px}
 .nav-title{font-size:18px;font-weight:500;letter-spacing:.3px;margin-left:0;line-height:20px}
 .nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -539,9 +547,9 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
   <section class="screen s1 on" id="s1">
     <div class="nav">
-      <div class="back" data-go="none">
+      <a class="back" href="../" aria-label="返回大厅" title="返回大厅">
         <svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg>
-      </div>
+      </a>
       <div class="searchbox">
         <svg viewBox="0 0 20 20" style="width:19px;height:19px;color:#66788C;stroke-width:1.36"><circle cx="8.4" cy="8.4" r="6.1"/><path d="M12.9 12.9l4.3 4.3"/></svg>
         <div class="q">山财阳光校园跑</div>
@@ -1107,32 +1115,47 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
   (function(){
     var app = document.getElementById('app');
     var DESIGN_W = 390, DESIGN_H = 844;
-    function viewport(){
-      var vv = window.visualViewport;
-      var w = vv ? vv.width  : window.innerWidth;
-      var h = vv ? vv.height : window.innerHeight;
-      var top  = vv ? vv.offsetTop  : 0;
-      var left = vv ? vv.offsetLeft : 0;
-      return {w: Math.round(w), h: Math.round(h), top: top, left: left};
-    }
-    function isEditing(){
-      var a = document.activeElement;
-      if(!a) return false;
-      var t = a.tagName;
-      return t === 'INPUT' || t === 'TEXTAREA' || a.isContentEditable === true || a.getAttribute('contenteditable') === 'true';
+    function safeTop(){
+      // 独立 WebApp（iOS 状态栏/灵动岛、安卓沉浸式状态栏）下，fixed 元素会落到状态栏底下：
+      // 用与状态栏同色的实心占位块顶出真实状态栏高度，保证内容不被遮挡、只留系统状态栏。
+      var y = 0;
+      try{
+        var p = getComputedStyle(document.documentElement).getPropertyValue('--sat');
+        if(p) y = parseFloat(p) || 0;
+        if(!y && window.visualViewport && window.visualViewport.offsetTop > 0) y = window.visualViewport.offsetTop;
+      }catch(e){}
+      return y;
     }
     function fit(){
-      // 软键盘弹出会大幅压缩 visualViewport.height；正在编辑时不要重算，否则整页会缩一下再弹回
-      if(isEditing()) return;
-      var v = viewport(), vw = v.w, vh = v.h;
-      var k = Math.min(vw / DESIGN_W, vh / DESIGN_H);  // 关键：同时满足宽/高，绝不裁切
-      var h = vh / k;                                   // 渲染后高度正好等于视口高
-      var offX = Math.max(0, (vw - DESIGN_W * k) / 2);  // 矮屏左右居中的窄边
+      var vv = window.visualViewport;
+      var vw = vv ? vv.width  : window.innerWidth;
+      var vh = vv ? vv.height : window.innerHeight;
+      if(!vw || !vh) return;
+      var top = safeTop();
+      var availH = Math.max(1, vh - top);              // 扣掉状态栏占位后的可用高度
+      // 桌面/平板预览 + 横屏手机：等比 contain，居中摆成一台「手机样机」（手机竖屏用不到，这里只为桌面/横屏好看）
+      var contain = (vw >= 520 && vh >= 560) || (vw > vh);
+      var k, offX, offY, appH;
+      if(contain){
+        k = Math.min(vw / DESIGN_W, availH / DESIGN_H);
+        appH = DESIGN_H;
+        offX = Math.max(0, (vw - DESIGN_W * k) / 2);
+        offY = Math.max(0, (availH - DESIGN_H * k) / 2);
+      }else{
+        // 手机竖屏（各种长宽比）：按宽度铺满，高度跟随真实视口 —— 缩放后视觉尺寸恰好等于整块视口，
+        // 四周绝无黑边（这就是和支付宝小程序一致的关键）。内容比一屏高时由各屏内部的 .scroll 滚动。
+        k = vw / DESIGN_W;
+        appH = availH / k;                             // 设计坐标高度：视觉高度恰好等于可用高度
+        offX = 0;
+        offY = 0;
+      }
       app.style.width  = DESIGN_W + 'px';
-      app.style.height = h.toFixed(2) + 'px';
+      app.style.height = appH + 'px';
       app.style.transformOrigin = '0 0';
-      app.style.transform = 'translate(' + (v.left + offX).toFixed(1) + 'px,' + v.top + 'px) scale(' + k.toFixed(4) + ')';
+      app.style.transform = 'translate(' + offX.toFixed(1) + 'px,' + (top + offY).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
       document.documentElement.style.setProperty('--ma-k', k.toFixed(4));
+      var sb = document.getElementById('__statusbar');
+      if(sb) sb.style.height = top + 'px';
     }
     fit();
     window.addEventListener('resize', fit);
@@ -1141,12 +1164,44 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
       window.visualViewport.addEventListener('resize', fit);
       window.visualViewport.addEventListener('scroll', fit);
     }
-    // 结束编辑 / 键盘收起后再校准
-    document.addEventListener('focusout', function(){ setTimeout(fit, 250); }, true);
     window.addEventListener('load', fit);
     setTimeout(fit, 300);
     setTimeout(fit, 900);
     window.__maFit = fit;
+    /* 全屏策略（对齐支付宝小程序：只留手机系统状态栏，浏览器地址栏/工具栏消失）：
+       · 作为「已安装 PWA」启动（standalone/minimal-ui）时，浏览器 UI 本就不存在，只留系统状态栏 —— 不调用 requestFullscreen，
+         否则会把系统状态栏也一起隐藏，反而不像小程序。
+       · 普通浏览器标签页里没有 PWA 能力，才用 requestFullscreen 收起浏览器 UI（此模式系统状态栏也会被隐藏；
+         想要完美「只留系统状态栏」需把站点“添加到主屏幕”以独立应用打开）。需用户手势触发，失败静默回退。 */
+    function isStandalone(){
+      try{
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+               (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) ||
+               window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches ||
+               window.navigator.standalone === true;
+      }catch(e){ return false; }
+    }
+    window.__goFull = function(){
+      if(isStandalone()) return;                 // 已是独立应用：保持系统状态栏，不抢占
+      try{
+        var el = document.documentElement;
+        var rq = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+        if(rq && !(document.fullscreenElement || document.webkitFullscreenElement)){ rq.call(el).catch(function(){}); }
+      }catch(e){}
+    };
+    // 仅在普通浏览器里，首次触摸/点击尝试收起浏览器 UI；独立应用模式不动。
+    if(!isStandalone()){
+      window.addEventListener('pointerdown', function once(){
+        window.__goFull();
+        window.removeEventListener('pointerdown', once);
+        window.removeEventListener('click', once);
+      });
+      window.addEventListener('click', function once2(){
+        window.__goFull();
+        window.removeEventListener('pointerdown', once2);
+        window.removeEventListener('click', once2);
+      });
+    }
   })();
 
   // ---------- landing 屏：学生登录 → 加载浮层 → 运动首页（进页面即自动走完，不用点） ----------
@@ -1324,27 +1379,26 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
 
 </script>
 
-<!-- 返回大厅：本作跳过门牌页直接进入游戏，这里给一个贴左下角的漂浮返回键（在所有屏之上）。
-     详情页底部有「打卡」操作条（.bar-bottom，高约 77px），用 :has() 让它自动上抬避让。 -->
+<!-- 全屏 App 化：独立 WebApp / 沉浸式浏览器下，顶部用状态栏同色占位块顶出系统状态栏高度，
+     内容不被遮挡，视觉上只剩手机自带状态栏（无浏览器地址栏）。高度由 fit() 按 --sat 写入。 -->
 <style>
-  #backLobby{
-    position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;
-    display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 13px 0 10px;
-    background:rgba(255,255,255,.92);color:#2C3037;font-size:13px;font-weight:600;line-height:1;
-    border:1.5px solid rgba(36,29,24,.22);border-radius:16px;
-    box-shadow:0 2px 10px rgba(20,40,70,.16);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
-    font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  :root{
+    --sat: env(safe-area-inset-top, 0px);
   }
-  #backLobby:hover{background:#fff;border-color:rgba(36,29,24,.4);}
-  #backLobby:active{transform:scale(.97);}
-  #backLobby:focus-visible{outline:3px solid #3f7c72;outline-offset:3px;}
-  body:has(.screen.on .bar-bottom) #backLobby{ bottom: calc(89px + env(safe-area-inset-bottom)); }
+  #__statusbar{
+    position:fixed;left:0;top:0;right:0;width:100%;height:0;z-index:2147483000;
+    background:var(--bg);pointer-events:none;
+  }
 </style>
-<a id="backLobby" href="../" aria-label="返回大厅">
-  <svg viewBox="0 0 12 21" style="width:8px;height:14px;flex:none"><path d="M10.5 1.2 2 10.5l8.5 9.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  大厅
-</a>
+<div id="__statusbar" aria-hidden="true"></div>
+<script>
+/* 注册 Service Worker：让 Chrome/安卓可「添加到主屏幕」，以独立应用(standalone)打开，
+   只剩手机自带状态栏、无浏览器地址栏/工具栏（与支付宝小程序一致）。file:// 或旧浏览器静默跳过。 */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
 </body>
 </html>
