@@ -6,19 +6,6 @@
 <title>fuyuu · 交互作品</title>
 <meta name="description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
 <meta name="theme-color" content="#f6efdd">
-<!-- 神秘作品（阳光校园跑）的安装元数据：root 作用域清单，让「创建桌面」能触发原生安装。
-     清单 scope=/、start_url=/?campusrun=1；点桌面图标打开后本页立即跳 /campus-run/，以独立全屏呈现
-     （只剩系统状态栏，无浏览器地址栏，与支付宝小程序一致）。 -->
-<link rel="manifest" href="./manifest.webmanifest">
-<script>
-/* 从「创建桌面」装出的快捷方式启动（start_url 带 ?campusrun=1）：立即进校园跑，用 replace 不留历史，返回键不再回到大厅。
-   普通访问大厅不带该参数，一切照旧。 */
-if (/[?&]campusrun=1/.test(location.search)) { location.replace('./campus-run/'); }
-/* 注册根作用域 SW：Chrome/安卓据此判定「可安装」，beforeinstallprompt 才会 fire，创建桌面才能弹原生安装。 */
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
-}
-</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="fuyuu · 交互作品">
 <meta property="og:description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
@@ -663,9 +650,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localh
         <div class="start-actions">
           <button type="button" class="start-btn" id="mysteryKey">输入密钥</button>
           <button type="button" class="start-btn" id="mysteryStart" disabled>开始游戏</button>
-          <button type="button" class="start-btn" id="mysteryInstall" disabled>创建桌面</button>
         </div>
-        <p class="start-hint" id="mysteryHint">输入密钥并验证成功后，「开始游戏」与「创建桌面」才会解锁。</p>
+        <p class="start-hint" id="mysteryHint">输入密钥并验证成功后，「开始游戏」才会解锁。</p>
       </div>
     </article>
 
@@ -713,7 +699,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localh
   <div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
     <button type="button" class="pw-x" id="pwClose" aria-label="关闭">×</button>
     <h3 id="pwTitle">请输入密钥</h3>
-    <p class="pw-sub">输入正确密钥后，「开始游戏」与「创建桌面」才会解锁。</p>
+    <p class="pw-sub">输入正确密钥后，「开始游戏」才会解锁。</p>
     <form id="pwForm" autocomplete="off">
       <input type="password" class="pw-in" id="pwInput" name="pw" maxlength="64"
              autocomplete="current-password" inputmode="text" enterkeyhint="go"
@@ -788,16 +774,13 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localh
   var KEY = 'mysteryUnlocked';       // 解锁状态的存储键（localStorage，刷新后仍解锁）
   var btnKey = document.getElementById('mysteryKey');
   var btnStart = document.getElementById('mysteryStart');
-  var btnInstall = document.getElementById('mysteryInstall');
   var hint = document.getElementById('mysteryHint');
-  var deferredPrompt = null;         // 安卓/Chrome 原生安装事件缓存
 
   function unlocked() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function setUnlocked() { try { localStorage.setItem(KEY, '1'); } catch (e) {} applyUnlocked(); }
   function applyUnlocked() {
     var on = unlocked();
     btnStart.disabled = !on;
-    btnInstall.disabled = !on;
     if (on) {
       btnKey.textContent = '已解锁 ✓';
       btnKey.disabled = true;
@@ -805,33 +788,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localh
     } else {
       btnKey.textContent = '输入密钥';
       btnKey.disabled = false;
-      hint.textContent = '输入密钥并验证成功后，「开始游戏」与「创建桌面」才会解锁。';
+      hint.textContent = '输入密钥并验证成功后，「开始游戏」才会解锁。';
     }
   }
 
-  // 安卓/Chrome：捕获原生 PWA 安装事件，供「创建桌面」调用
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
-  });
-  window.addEventListener('appinstalled', function () { deferredPrompt = null; });
-
   btnKey.addEventListener('click', function () { if (!unlocked()) openMask(); });
   btnStart.addEventListener('click', function () { if (!btnStart.disabled) location.href = GO_URL; });
-  btnInstall.addEventListener('click', function () {
-    if (btnInstall.disabled) return;
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(function () { deferredPrompt = null; }).catch(function () {});
-      return;
-    }
-    // 无原生安装能力（iOS Safari / 部分浏览器）：给出「添加到主屏幕」指引
-    var ua = navigator.userAgent || '';
-    var ios = /iphone|ipad|ipod/i.test(ua);
-    alert(ios
-      ? '在 Safari 底部点「分享」→「添加到主屏幕」，之后从桌面图标打开即可全屏。'
-      : '在浏览器菜单中选择「添加到主屏幕 / 安装应用」，之后从桌面图标打开即可全屏。');
-  });
 
   document.getElementById('pwClose').addEventListener('click', closeMask);
   mask.addEventListener('mousedown', function (e) { if (e.target === mask) closeMask(); });
