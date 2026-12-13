@@ -6,6 +6,9 @@
 <title>fuyuu · 交互作品</title>
 <meta name="description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
 <meta name="theme-color" content="#f6efdd">
+<!-- 神秘作品（campus-run PWA）的安装元数据：让「创建桌面」能触发原生安装/主屏快捷方式，
+     start_url 与 scope 相对 manifest 解析到 /campus-run/，装好后从桌面打开即独立全屏。 -->
+<link rel="manifest" href="./campus-run/manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="fuyuu · 交互作品">
 <meta property="og:description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
@@ -371,6 +374,25 @@
   .start-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(36, 29, 24, .82); }
   .start-btn:focus-visible { outline: 3px solid var(--sea-deep); outline-offset: 4px; }
 
+  /* 三个动作按钮：换行排列，禁用态降对比（沿用占位卡「没点亮」的思路，不给 hover 位移） */
+  .start-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .start-btn:disabled {
+    cursor: not-allowed;
+    background: var(--paper-deep);
+    border-color: rgba(36, 29, 24, .42);
+    box-shadow: 3px 3px 0 rgba(36, 29, 24, .28);
+    color: var(--ink-soft);
+    opacity: .7;
+  }
+  .start-btn:disabled:hover { transform: none; box-shadow: 3px 3px 0 rgba(36, 29, 24, .28); }
+  .start-btn:disabled:active { transform: none; box-shadow: 3px 3px 0 rgba(36, 29, 24, .28); }
+  .start-hint { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); }
+
   /* ---------- 口令弹窗 ---------- */
   .pw-mask {
     position: fixed;
@@ -627,8 +649,13 @@
         <div class="title-row">
           <h2>神秘作品</h2>
         </div>
-        <p>一件还不方便公开示人的小东西。知道口令的话，可以进去看看。</p>
-        <button type="button" class="start-btn" id="mysteryStart">开始游戏</button>
+        <p>一件还不方便公开示人的小东西。知道密钥的话，可以进去看看。</p>
+        <div class="start-actions">
+          <button type="button" class="start-btn" id="mysteryKey">输入密钥</button>
+          <button type="button" class="start-btn" id="mysteryStart" disabled>开始游戏</button>
+          <button type="button" class="start-btn" id="mysteryInstall" disabled>创建桌面</button>
+        </div>
+        <p class="start-hint" id="mysteryHint">输入密钥并验证成功后，「开始游戏」与「创建桌面」才会解锁。</p>
       </div>
     </article>
 
@@ -675,14 +702,14 @@
 <div class="pw-mask" id="pwMask" hidden>
   <div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
     <button type="button" class="pw-x" id="pwClose" aria-label="关闭">×</button>
-    <h3 id="pwTitle">请输入口令</h3>
-    <p class="pw-sub">这件神秘作品暂不公开，输对口令即可进入。</p>
+    <h3 id="pwTitle">请输入密钥</h3>
+    <p class="pw-sub">输入正确密钥后，「开始游戏」与「创建桌面」才会解锁。</p>
     <form id="pwForm" autocomplete="off">
       <input type="password" class="pw-in" id="pwInput" name="pw" maxlength="64"
              autocomplete="current-password" inputmode="text" enterkeyhint="go"
-             aria-label="口令" placeholder="口令">
+             aria-label="密钥" placeholder="密钥">
       <p class="pw-err" id="pwErr" role="alert"></p>
-      <button type="submit" class="pw-go">进入</button>
+      <button type="submit" class="pw-go">验证密钥</button>
     </form>
   </div>
 </div>
@@ -748,7 +775,54 @@
     return out;
   }
 
-  document.getElementById('mysteryStart').addEventListener('click', openMask);
+  var KEY = 'mysteryUnlocked';       // 解锁状态的存储键（localStorage，刷新后仍解锁）
+  var btnKey = document.getElementById('mysteryKey');
+  var btnStart = document.getElementById('mysteryStart');
+  var btnInstall = document.getElementById('mysteryInstall');
+  var hint = document.getElementById('mysteryHint');
+  var deferredPrompt = null;         // 安卓/Chrome 原生安装事件缓存
+
+  function unlocked() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function setUnlocked() { try { localStorage.setItem(KEY, '1'); } catch (e) {} applyUnlocked(); }
+  function applyUnlocked() {
+    var on = unlocked();
+    btnStart.disabled = !on;
+    btnInstall.disabled = !on;
+    if (on) {
+      btnKey.textContent = '已解锁 ✓';
+      btnKey.disabled = true;
+      hint.textContent = '';
+    } else {
+      btnKey.textContent = '输入密钥';
+      btnKey.disabled = false;
+      hint.textContent = '输入密钥并验证成功后，「开始游戏」与「创建桌面」才会解锁。';
+    }
+  }
+
+  // 安卓/Chrome：捕获原生 PWA 安装事件，供「创建桌面」调用
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  window.addEventListener('appinstalled', function () { deferredPrompt = null; });
+
+  btnKey.addEventListener('click', function () { if (!unlocked()) openMask(); });
+  btnStart.addEventListener('click', function () { if (!btnStart.disabled) location.href = GO_URL; });
+  btnInstall.addEventListener('click', function () {
+    if (btnInstall.disabled) return;
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () { deferredPrompt = null; }).catch(function () {});
+      return;
+    }
+    // 无原生安装能力（iOS Safari / 部分浏览器）：给出「添加到主屏幕」指引
+    var ua = navigator.userAgent || '';
+    var ios = /iphone|ipad|ipod/i.test(ua);
+    alert(ios
+      ? '在 Safari 底部点「分享」→「添加到主屏幕」，之后从桌面图标打开即可全屏。'
+      : '在浏览器菜单中选择「添加到主屏幕 / 安装应用」，之后从桌面图标打开即可全屏。');
+  });
+
   document.getElementById('pwClose').addEventListener('click', closeMask);
   mask.addEventListener('mousedown', function (e) { if (e.target === mask) closeMask(); });
   document.addEventListener('keydown', function (e) {
@@ -763,9 +837,9 @@
     sha256(v).then(function (hexv) {
       if (hexv === PASS_SHA) {
         closeMask();
-        location.href = GO_URL;
+        setUnlocked();
       } else {
-        err.textContent = '口令不对，再想想？';
+        err.textContent = '密钥不对，再想想？';
         input.value = '';
         try { input.focus(); } catch (_) {}
       }
@@ -773,6 +847,8 @@
       err.textContent = '校验出错了，请刷新再试。';
     });
   });
+
+  applyUnlocked();
 })();
 </script>
 </body>

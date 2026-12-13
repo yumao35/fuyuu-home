@@ -130,6 +130,12 @@
   #fsBtn .fs-x{display:none;}
   #fsBtn.on .fs-x{display:block;}
   #fsBtn.on .fs-e{display:none;}
+  /* 全屏时清场：右下圆钮与中下「已进入全屏」一起收掉，贴合小程序只留系统栏的观感 */
+  body.fs-on #fsBtn, body.fs-on #hint{display:none !important;}
+  /* 手机端不挂电脑端键盘家具：左上角 ? 键盘说明面板、自由视角按钮里的 F 键帽。
+     引擎在部分安卓（带手写笔 any-pointer:fine）会误判有键盘，这里按触屏兜底收掉。 */
+  body.touch-ui #cn-help-ui{display:none !important;}
+  body.touch-ui #cn-freelook-ui span:last-child{display:none !important;}
   #fsToast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translateX(-50%);z-index:99999;max-width:86vw;padding:10px 14px;border-radius:12px;background:rgba(20,56,58,.92);color:#eafaf5;font:13px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;opacity:0;visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s;pointer-events:none;}
   #fsToast.on{opacity:1;visibility:visible;transition:opacity .24s ease,visibility 0s;}
   @keyframes bvh{0%,100%{opacity:.35}50%{opacity:.9}}
@@ -299,6 +305,15 @@
       fsBtn.title = full ? "退出全屏" : "全屏游玩";
     }
     try{ document.body.classList.toggle("touch-ui", isTouchUi()); }catch(e){}
+    /* full 状态挂到 body 上，交给 CSS 把圆钮和提示一起收掉 */
+    try{ document.body.classList.toggle("fs-on", full); }catch(e){}
+    /* 手机端不显示 F 键帽：真机引擎本来就会藏，但个别安卓/模拟器会把它露出来，这层兜底 */
+    try{
+      if(isTouchUi()){
+        var ks=document.querySelectorAll("#cn-freelook-ui span");
+        for(var i=0;i<ks.length;i++){ if(ks[i].textContent==="F") ks[i].style.display="none"; }
+      }
+    }catch(e){}
   }
   function goFS(){
     if(isFull()){ lockLand(); return; }
@@ -498,6 +513,51 @@
       catch (e) { Object.defineProperty(navigator, "getGamepads", { value: fixed, configurable: true }); }
     }
   } catch (e) {}
+})();
+</script>
+<!-- 操作手感补丁：①左摇杆钉死在左下角 ②右半区滑动转视角「只在自由视角开启时」生效。
+     做法：引擎切到 controlMode="manual"（摇杆不再跟着手指跑，落点判定变成本地摇杆圆），
+     再把控制器的 _rotateCharactersCamera 包一层——window.__cnFreeLook 关着时直接不转相机，
+     开着才转。这样固定视角下右半区怎么滑都不转，自由视角下才自由滑动，两者泾渭分明。 -->
+<script id="ma-controls">
+(function () {
+  function followCam() {
+    var c = window.__cnFollowCam;
+    if (c && c.isFollowCamera && c._followedMesh) return c;
+    return null;
+  }
+  var fastTries = 0, fastTimer = null;
+  function ensure() {
+    var cam = followCam();
+    if (!cam) return false;
+    var done = true;
+    try {
+      var mesh = cam._followedMesh;
+      if (mesh && typeof mesh.setControlMode === "function") {
+        if (mesh._controlMode !== "manual") mesh.setControlMode("manual");
+      } else { done = false; }
+    } catch (e) { done = false; }
+    /* 给相机旋转加自由视角闸门（只包一次） */
+    try {
+      var ctr = mesh && mesh._controls;
+      if (ctr && typeof ctr._rotateCharactersCamera === "function" && !ctr.__cnRotGate) {
+        var orig = ctr._rotateCharactersCamera;
+        ctr._rotateCharactersCamera = function (a, b) {
+          if (!window.__cnFreeLook) return;   /* 固定视角：不转相机，只走路 */
+          return orig.call(this, a, b);
+        };
+        ctr.__cnRotGate = true;
+      }
+    } catch (e) {}
+    return done;
+  }
+  /* 启动阶段每 100ms 探一次，建好角色就钉 */
+  fastTimer = setInterval(function () {
+    if (ensure() || ++fastTries > 150) { clearInterval(fastTimer); }
+  }, 100);
+  setTimeout(ensure, 60);
+  /* 之后 1 秒一次的慢看门狗：换关卡/重建角色若把模式或闸门丢了，重新钉回 */
+  setInterval(ensure, 1000);
 })();
 </script>
 <!-- ma:end (mobile-adapt host layer: js) -->
