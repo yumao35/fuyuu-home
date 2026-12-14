@@ -271,28 +271,22 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .hero-det .halo{display:none}
 .hero-det .cloud{display:none}
 .hero-det .runner{display:none}
-/* 详情页冻结窗口 = 顶部一整块：系统状态栏区 + 导航行（返回/跑步详情/星…×）+ 背景卡（运动打卡/跑者/头像/姓名），即头图顶部 0..200 css。
-   实现：取同一张头图的顶部切片当固定层（静止时与下面的滚动图无缝；滚动时 2025级/51次/计划/统计/记录 从它下方滚过）。
-   冻结层自身 pointer-events:none，只有姓名可点/可编辑；返回热区由上面的 .s3 .nav 透明层提供。 */
+/* 详情页冻结窗口 = 只有顶部这一行（返回 / 跑步详情 / 星 / … / ×），像原版一样是**透明浮层**：
+   其余内容（背景卡/跑者/头像/姓名/2025级/51次/统计/记录/打卡条）都正常滚动，从这一行背后滑过去。
+   头图 det_hdr_m3/f3.png 顶部已把原来烘焙的导航行清掉（_dev/_clean_hdr_nav.py），所以这里由 DOM 画这一行，滚走不会有残影。
+   层本身 pointer-events:none，只有导航子元素可点（返回等）；透明空档可以点到下面的内容。 */
 .s3{background:#fff}
 .s3 .nav{
-  position:absolute;left:0;right:0;top:0;z-index:9;color:#2C3037;
+  position:absolute;left:0;right:0;top:0;z-index:9;color:#2C3037;pointer-events:none;
   height:calc(46px + var(--sat, env(safe-area-inset-top)));
   padding:var(--sat, env(safe-area-inset-top)) 8px 0 10.7px;gap:4px;
   background:transparent;
 }
-.s3 .nav > *{opacity:0;pointer-events:none}
-.s3 .nav > .back{pointer-events:auto}
-.s3top{
-  position:absolute;left:0;right:0;top:0;z-index:8;overflow:hidden;pointer-events:none;
-  height:216.6px;background:#DCEDFE;
-}
-.s3top img{position:absolute;left:0;top:calc(var(--sat, env(safe-area-inset-top)) - 3.3px);width:100%;height:auto;display:block}
-.s3top .dname{top:186.8px;pointer-events:auto}
+.s3 .nav > *{pointer-events:auto}
 .s3 .nav .back,.s3 .nav-right{transform:translateY(1.6px)}
 .s3 .nav-right{gap:6px}
 .s3 .tool-pill{height:33px;border-radius:16.5px;background:rgba(255,255,255,.60);padding:0 13px 0 18px;gap:10px}
-.s3 .tool-pill .psep{background:rgba(160,168,180,.34)}
+.s3 .tool-pill .psep{background:transparent}   /* 参考图详情页胶囊里没有竖分隔线（保留占位不改 X 位置） */
 .s3 .nav-right .bub{box-shadow:0 0 0 6.5px rgba(255,255,255,.30),0 1px 4px rgba(40,80,150,.05);transform:translateX(-2px)}
 .s3 .nav-right .bub svg{width:19px;height:19px}
 .s3 .tool-pill>svg[viewBox="0 0 22 12"]{width:22px;height:12px}
@@ -688,14 +682,9 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
         </div>
       </div>
     </div>
-    <!-- 冻结窗口（导航行 + 背景卡/头像/姓名）：头图顶部 0..200 css 的原图切片；下方内容从它底下滚过 -->
-    <div class="s3top" id="s3top">
-      <img id="s3topImg" src="assets/det_hdr_m2.png" alt="">
-      <span class="dfield dname" id="detNameTop">张三</span>
-    </div>
     <div class="s3scroll" id="s3scroll">
     <div class="hdrimg">
-      <img id="detHdr" src="assets/det_hdr_m2.png" alt="">
+      <img id="detHdr" src="assets/det_hdr_m3.png" alt="">
       <span class="dfield dname" id="detName">张三</span>
       <span class="dfield dsub" id="subKmText">单次不少于2公里</span>
       <span class="dfield dstat" id="stCntCell" style="left:6.67%"><b id="stCnt">51</b><i>次</i></span>
@@ -959,9 +948,8 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     var img = S.gender === 'male' ? 'assets/avatar_m2.png' : 'assets/avatar_f2.png';
     $('#avatarHome img').src = img;
     var hd = $('#detHdr');
-    var hsrc = S.gender === 'male' ? 'assets/det_hdr_m2.png' : 'assets/det_hdr_f2.png';
-    if(hd) hd.src = hsrc;
-    var hdT = $('#s3topImg'); if(hdT) hdT.src = hsrc;
+    /* m3/f3 = 顶部烘焙导航行已清掉的版本（DOM 导航透明浮层画在上面） */
+    if(hd) hd.src = S.gender === 'male' ? 'assets/det_hdr_m3.png' : 'assets/det_hdr_f3.png';
     setT_subKm();
   }
   // 「单次不少于 N 公里」跟着性别走（底图已抹白，这行由 DOM 画）
@@ -977,8 +965,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     // 就地编辑会把 <b>/次 一起替换掉，这里把结构补回来
     var _cell = $('#stCntCell');
     if(_cell && !$('#stCnt')) _cell.innerHTML = '<b id="stCnt"></b><i>次</i>';
-    setT('#detName', p.name);      /* 滚动头图里的那份（被冻结层盖住，仅作同步） */
-    setT('#detNameTop', p.name);   /* 冻结卡里的姓名（详情页显示全名；只有首页遮罩成「姓+**」） */
+    setT('#detName', p.name);      /* 详情页显示全名（只有首页遮罩成「姓+**」） */
     setT('#lvText', p.level);
     setT('#goalNumV', p.target);
     setT_subKm();
@@ -1371,7 +1358,7 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
 
   // 姓名（详情页 + 首页同步）
   document.addEventListener('click', function(e){
-    var nm = e.target.closest('#detNameTop, #detName, #homeName');
+    var nm = e.target.closest('#detName, #homeName');
     if(!nm || nm.getAttribute('contenteditable') === 'true') return;
     beginEdit(nm, function(txt){
       var p = S[S.gender];
