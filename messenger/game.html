@@ -310,11 +310,9 @@ html.ma-rot #hint, html.ma-rot #ma-rotate-gate { display: none !important; }
        直接交给旋转铺满自己解决横屏问题。 */
     if (window.__maRotTryRotation) window.__maRotTryRotation();
   }
-  var hintEl = document.getElementById("hint");
   var fsBtn = document.getElementById("fsBtn");
   function updateHint(){
     var full=isFull();
-    if(hintEl) hintEl.textContent = full ? "已进入全屏" : "轻点画面 · 全屏游玩";
     if(fsBtn){
       fsBtn.classList.toggle("on", full);
       fsBtn.setAttribute("aria-label", full ? "退出全屏" : "全屏游玩");

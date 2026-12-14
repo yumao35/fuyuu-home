@@ -432,13 +432,19 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 /* 加载浮层 */
 .ldg{
   position:absolute;left:50%;top:349.6px;width:79.6px;height:73.7px;margin-left:-39.8px;z-index:70;
-  background:#3A4447;border:1px solid rgba(255,255,255,.10);border-radius:9px;
+  /* 颜色对齐参考图：参考里这个「加载中」浮块是半透明深色（实测压白底≈灰(86,86,86)、
+     压绿场景≈(53,67,71)），即约 rgba(0,0,0,.65)。之前写死 #3A4447 不透明 → 偏黑，
+     按参考改成半透明后底色随背透出，白底显灰、绿底显墨绿，与参考一致。 */
+  background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.10);border-radius:9px;
   box-shadow:0 6px 20px rgba(10,25,35,.18);
   display:flex;flex-direction:column;align-items:center;
   padding-top:10.2px;
   opacity:0;pointer-events:none;transition:opacity .18s ease;
 }
 .ldg.on{opacity:1}
+/* 登录完成切换时：浮块要「瞬隐」，不能边滑边淡出——半透明的深块滑过白色首页会闪一下。
+   这个类只用于瞬时隐藏（transition:none），下一帧再摘掉。 */
+.ldg.ldg-cut{transition:none !important}
 .ldg .spin{
   width:30.3px;height:30.3px;border-radius:50%;
   border:2px solid rgba(255,255,255,.30);
@@ -781,7 +787,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
   var store = null;
 
-  var DATA_VER = 5;   // 生成规则一变就 +1：老 localStorage 里的记录会按新规则重算
+  var DATA_VER = 6;   // 生成规则一变就 +1：老 localStorage 里的记录会按新规则重算
   function load(){
     try{
       var raw = localStorage.getItem(KEY);
@@ -819,68 +825,103 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   }
 
   // ---------- 数据生成 ----------
+  /* 固定种子随机数：同一次数 n 每次都生成同一份数据，刷新/截图不变。 */
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  /* 参考视频《跑步详情》权威数字：36 次 → 已跑 84.76km / 07:07:16，
+     最近两条 2.01公里 00:09:02 4'29" 236步/分、2.00公里 00:09:15 4'37" 169步/分，
+     首页「本月总计完成 2 次」。这里把生成器锚到这套数字上：
+       平均单次里程 = 84.76/36，平均配速 = 25636s/84.76km；
+     再按比例归一，使任意次数 n 的「总里程 / 总时长」都和参考一致。 */
+  var REF_AVG_KM = 84.76 / 36;                       // ≈2.3544 km/次
+  var REF_AVG_PACE = (7*3600 + 7*60 + 16) / 84.76;   // ≈302.4 s/km（总体偏慢，个别快）
   function gen(plan, n, level){
-    var out = [];
     n = Math.max(0, Math.min(n|0, 400));
-    var lo = plan.minKm, hi = plan.minKm + 0.15;   // 标准线起步，往上最多 0.15km
-    var pLo = plan.maxPace * (level===0 ? 0.62 : level===1 ? 0.72 : 0.86);
-    var pHi = plan.maxPace * (level===0 ? 0.72 : level===1 ? 0.86 : 0.98);
-    var today = new Date();
-    var start = new Date(plan.start+'T00:00:00');
-    var endPlan = new Date(plan.end+'T00:00:00');
-    var end = endPlan < today ? endPlan : today;
-    if(end < start) end = start;
-    var days = [];
-    for(var d = new Date(start); d <= end; d.setDate(d.getDate()+1)){
-      days.push(new Date(d));
-    }
-    if(!days.length) days.push(new Date(start));
+    if(!n) return [];
+    var rnd = mulberry32(0x9E3779B9 ^ (n * 2654435761));
+    var lo = plan.minKm;                              // 单次最低里程（男 2 公里）
     var wh = winHours(plan);
+    var now = new Date();
+    var ym = now.getFullYear() + '-' + pad2(now.getMonth()+1);
+    var monthFirst = new Date(now.getFullYear(), now.getMonth(), 1);   // 本月 1 号
+    var start = new Date(plan.start + 'T00:00:00');
+    if(monthFirst <= start) monthFirst = new Date(start.getTime());
+
+    var out = [];
+
+    // ① 本月只留 2 条（对上首页「本月总计完成 2 次」）：2 号、1 号，即参考里那两条
+    //    里程存 4 位小数：显示按 2 位（2.01/2.00），但配速用的是精确里程，
+    //    才能复现参考的 4'29"、4'37"（542s/2.0149≈269s、555s/2.0036≈277s）。
+    if(n >= 2){
+      out.push({ km: 2.0149, dur: 9*60+2, cad: 236, ts: ym + '-02 21:57:51' });
+      out.push({ km: 2.0036, dur: 9*60+15, cad: 169, ts: ym + '-01 19:19:16' });
+    } else if(n === 1){
+      out.push({ km: 2.0149, dur: 9*60+2, cad: 236, ts: ym + '-02 21:57:51' });
+    }
+
+    // ② 其余（n-2）条落在「计划开始 ~ 本月 1 号之前」，一条一天
+    var rest = n - out.length;
+    var pool = [];
+    for(var d = new Date(start); d < monthFirst; d.setDate(d.getDate()+1)){
+      pool.push(new Date(d));
+    }
+    // 打乱日期池（同种子稳定）
+    for(var s = pool.length - 1; s > 0; s--){
+      var k = Math.floor(rnd() * (s + 1));
+      var tmp = pool[s]; pool[s] = pool[k]; pool[k] = tmp;
+    }
     var perDay = Math.max(1, plan.maxPerDay || 1);
-    // 按天随机撒点（不固定某月几次），跑完再统一算本月次数
-    for(var i=0;i<n;i++){
-      // 超出标准线的部分取指数分布：0.00km 最常见，越往上概率越低，封顶 +0.15km
-      var ex;
-      do { ex = -Math.log(1 - Math.random()) / 14; } while (ex > 0.15);   // 截断指数：超上限就重抽，不在上限堆成尖峰
-      var km = lo + ex;
-      km = Math.round(km*100)/100;
-      if(km < lo) km = lo;
-      var pace = pLo + Math.random()*(pHi-pLo);
-      var dur = Math.round(km * pace);
-      var cad = Math.round(plan.minCadence + Math.random()*(plan.minCadence*0.42));
-      var day = days[Math.floor(Math.random()*days.length)];
-      var hh = wh[0] + Math.floor(Math.random()*(wh[1]-wh[0]+1));
-      var mm = Math.floor(Math.random()*60);
-      var ss = Math.floor(Math.random()*60);
-      out.push({
-        km: km, dur: dur, cad: cad,
-        ts: day.getFullYear()+'-'+pad2(day.getMonth()+1)+'-'+pad2(day.getDate())+' '+pad2(hh)+':'+pad2(mm)+':'+pad2(ss)
-      });
+    var dayUse = {};
+    var restRecs = [];
+    for(var i=0;i<rest;i++){
+      // 单次里程：最低线起步 + 指数长尾（少数跑得远，把均值拉到 2.35 左右）
+      var km = lo + Math.max(0, -Math.log(1 - rnd()) * 0.16);
+      var cad = Math.round(148 + rnd() * 52);
+      restRecs.push({ km: km, cad: cad });
     }
-    // 同一天最多 perDay 次：超出的往后顺延一天
-    out.sort(function(a,b){ return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0; });
-    var cnt = {};
-    for(var j=0;j<out.length;j++){
-      var key = out[j].ts.slice(0,10);
-      cnt[key] = (cnt[key] || 0) + 1;
-      if(cnt[key] > perDay){
-        for(var step=1; step<400; step++){
-          var nd = new Date(key+'T00:00:00');
-          nd.setDate(nd.getDate()+step);
-          var nk = nd.getFullYear()+'-'+pad2(nd.getMonth()+1)+'-'+pad2(nd.getDate());
-          if(!cnt[nk]){ cnt[nk] = 1; out[j].ts = nk + out[j].ts.slice(10); break; }
-        }
-      }
+    // 里程归一：让「总里程 - 已固定两条」正好等于目标总量
+    var targetKm = Math.round(n * REF_AVG_KM * 100) / 100;   // n=36 → 84.76
+    var fixedKm = out.reduce(function(a,r){ return a + r.km; }, 0);
+    if(restRecs.length){
+      var baseKm = restRecs.reduce(function(a,r){ return a + r.km; }, 0) || 1;
+      var needKm = Math.max(0.01, targetKm - fixedKm);
+      var fk = needKm / baseKm;
+      restRecs.forEach(function(r){ r.km = Math.max(lo, Math.round(r.km * fk * 100) / 100); });
+      var curKm = out.reduce(function(a,r){ return a + r.km; }, 0) + restRecs.reduce(function(a,r){ return a + r.km; }, 0);
+      restRecs[restRecs.length - 1].km = Math.round((restRecs[restRecs.length - 1].km + (targetKm - curKm)) * 100) / 100;
+      if(restRecs[restRecs.length - 1].km < lo) restRecs[restRecs.length - 1].km = lo;
     }
-    // 本月一次都没有时，把最近一条挪到本月，保证首页圆点有内容
-    if(out.length){
-      var now = new Date(), pre = now.getFullYear()+'-'+pad2(now.getMonth()+1);
-      if(!out.some(function(r){ return r.ts.indexOf(pre) === 0; })){
-        var r0 = out[out.length-1];
-        var dd = 1 + Math.floor(Math.random()*Math.max(1, now.getDate()));
-        r0.ts = pre+'-'+pad2(dd) + r0.ts.slice(10);
-      }
+    // 配速/时长归一：让「总时长」正好等于参考的 n 比例值
+    var targetDur = Math.round(targetKm * REF_AVG_PACE);     // n=36 → 25636 s
+    var fixedDur = out.reduce(function(a,r){ return a + r.dur; }, 0);
+    if(restRecs.length){
+      var baseDur = 0;
+      restRecs.forEach(function(r){ r.durRaw = Math.round(r.km * (REF_AVG_PACE * (0.86 + rnd() * 0.30))); baseDur += r.durRaw; });
+      var needDur = Math.max(1, targetDur - fixedDur);
+      var fd = needDur / (baseDur || 1);
+      restRecs.forEach(function(r){ r.dur = Math.max(1, Math.round(r.durRaw * fd)); });
+      var curDur = out.reduce(function(a,r){ return a + r.dur; }, 0) + restRecs.reduce(function(a,r){ return a + r.dur; }, 0);
+      restRecs[restRecs.length - 1].dur = Math.max(1, restRecs[restRecs.length - 1].dur + (targetDur - curDur));
     }
+    // ③ 给 rest 记录分配日期/时间
+    var usedDays = 0;
+    restRecs.forEach(function(r){
+      var day;
+      if(usedDays < pool.length){ day = pool[usedDays]; usedDays++; }
+      else { day = pool[Math.floor(rnd() * pool.length)] || new Date(start); }   // 池子不够时允许同日
+      var hh = wh[0] + Math.floor(rnd() * (wh[1] - wh[0] + 1));
+      var mm = Math.floor(rnd() * 60), ss = Math.floor(rnd() * 60);
+      r.ts = day.getFullYear()+'-'+pad2(day.getMonth()+1)+'-'+pad2(day.getDate())+' '+pad2(hh)+':'+pad2(mm)+':'+pad2(ss);
+      out.push({ km: r.km, dur: r.dur, cad: r.cad, ts: r.ts });
+    });
+
+    // ④ 新→旧排序（本月两条自带最新日期，会排在最前）
     out.sort(function(a,b){ return a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0; });
     return out;
   }
@@ -1041,10 +1082,16 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     if(name === 'detail' && ORDER[cur] === 'home') showSkeleton();
     if(name !== 'detail'){ var sk = $('#skel'); if(sk) sk.classList.remove('on'); }
     var screens = [$('#s1'), $('#s0'), $('#s2'), $('#s3'), $('#s4')];
+    /* 离场卡（正在滑走的那张）必须压住更早就在下面的卡。
+       若只按 .below 的 z-index:2 走，所有 below 屏同层、靠 DOM 顺序叠放，
+       search(s1) 在 land(s0) 之后 → land 一降为 below，search 就盖在它上面，
+       从左侧 24% 缺口透出来（切屏瞬间那一下「闪烁/露出搜一搜」就是这个）。
+       这里按距离当前页的远近逐级递减，正在离场的最高、越早的越低。 */
     screens.forEach(function(el, i){
       el.classList.remove('on','below');
-      if(i === idx) el.classList.add('on');
-      else if(i < idx) el.classList.add('below');
+      if(i === idx){ el.classList.add('on'); el.style.zIndex = 30; }
+      else if(i < idx){ el.classList.add('below'); el.style.zIndex = 20 - (idx - i); }
+      else { el.style.zIndex = 0; }
     });
     cur = idx;
     var l = $('#ldg'); if(l) l.classList.remove('on');
@@ -1209,7 +1256,12 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
     box.classList.add('on');
     clearTimeout(box._t);
     box._t = setTimeout(function(){
+      /* 瞬时隐藏浮块再切屏：先关过渡→摘 .on→下一帧恢复过渡，
+         避免半透明深块跟着首页一起淡出，在白色首页上闪一下。 */
+      box.classList.add('ldg-cut');
       box.classList.remove('on');
+      void box.offsetWidth;
+      requestAnimationFrame(function(){ box.classList.remove('ldg-cut'); });
       go('home');
     }, /[?&]fast=1/.test(location.search) ? 120 : 1050);
   }
@@ -1393,9 +1445,7 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
      而它必须落在用户手势里——给一颗随时能点的圆钮，别再赌「第一下点屏」。
      独立 PWA（从桌面图标打开）本就没有地址栏，此时不动系统状态栏，只留手机自带状态栏。 -->
 <style>
-  #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:99990;
-        text-align:center;font-size:13px;color:#2c4a63;letter-spacing:.06em;pointer-events:none;
-        opacity:.92;transition:opacity .3s;text-shadow:0 1px 2px rgba(255,255,255,.65);}
+  #hint{display:none !important;}
   #fsBtn{display:none;position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:99991;
          width:46px;height:46px;border-radius:50%;border:none;background:rgba(44,74,99,.72);color:#eaf3fb;
          align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -1411,21 +1461,19 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
   <svg class="fs-e" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
   <svg class="fs-x" viewBox="0 0 24 24"><path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/></svg>
 </button>
-<div id="hint">轻点画面 · 全局游玩</div>
 <script>
 (function(){
   function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);}
   function isTouch(){try{if(matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches)return true;}catch(e){}return (navigator.maxTouchPoints||0)>0;}
   function isStandalone(){try{if(matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:minimal-ui)').matches||matchMedia('(display-mode:fullscreen)').matches)return true;}catch(e){}return navigator.standalone===true;}
   function exitFS(){var d=document;try{if(d.exitFullscreen)return d.exitFullscreen();if(d.webkitExitFullscreen)return d.webkitExitFullscreen();if(d.mozCancelFullScreen)return d.mozCancelFullScreen();if(d.msExitFullscreen)return d.msExitFullscreen();}catch(e){}return Promise.resolve();}
-  var btn=document.getElementById('fsBtn'), hint=document.getElementById('hint');
+  var btn=document.getElementById('fsBtn');
   function upd(){
     var f=isFull();
     document.body.classList.toggle('fs-on',f);
     /* 独立 PWA 打开时本就没有地址栏，且要不抢占系统状态栏 —— 全局按钮无意义，隐藏 */
     document.body.classList.toggle('touch-ui', isTouch() && !isStandalone());
     if(btn){btn.classList.toggle('on',f);btn.setAttribute('aria-label',f?'退出全局':'全局显示');btn.title=f?'退出全局':'全局显示';}
-    if(hint){hint.textContent=f?'已进入全局':'轻点画面 · 全局游玩';}
   }
   function toggle(){if(isFull()){exitFS().then(upd,upd);}else{if(window.__goFull)window.__goFull();setTimeout(upd,120);}}
   if(btn){
