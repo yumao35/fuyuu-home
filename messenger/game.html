@@ -90,6 +90,28 @@
   0%, 28% { transform: rotate(0deg); }
   62%, 100% { transform: rotate(90deg); }
 }
+
+/* 旋转铺满：给「内核不给页面锁横屏」的浏览器一条出路（微信内置、iOS 上的 Safari 等）。
+   点了才开 —— 把画面整体转 90°，物理横持手机就是满屏横屏，再点一下退出。
+   舞台容器是 transform 的祖先：引擎自己 new 出来的 fixed 元素（#cn-freelook-ui 之类）
+   一旦搬进舞台，包含块就从视口变成舞台，坐标跟着一起转，不用逐个元素调。 */
+/* 只是把 #app 与文字层整体转 90°（顺时针），DOM 一个都不搬。
+   vw/vh 在这里刻意互换：物理横持后该有的画面是 100vh 宽 × 100vw 高。
+   translate(0,-100%) 是配 rotate(90deg) 的位移，让转完的盒子正好盖满竖着的屏幕。 */
+html.ma-rot, html.ma-rot body { overflow: hidden; }
+html.ma-rot #app {
+  position: fixed; left: 0; top: 0; z-index: 2;
+  width: 100vh; height: 100vw; overflow: hidden;
+  transform-origin: 0 0; transform: rotate(90deg) translate(0, -100%);
+}
+html.ma-rot #cn-text-overlay {
+  left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 100vh !important; height: 100vw !important;
+  transform-origin: 0 0; transform: rotate(90deg) translate(0, -100%);
+}
+html.ma-rot #hint, html.ma-rot #ma-rotate-gate { display: none !important; }
+/* 竖屏提醒药丸（"横过来看更完整"）本机已能自己转，用不着再用文字劝一遍 */
+#ma-rotate-gate { display: none !important; }
 </style>
 <!-- ma:end (mobile-adapt host layer: css) -->
 
@@ -104,12 +126,11 @@
     <div class="bv-bar"><i id="bv-fill"></i></div>
   </div>
 </div>
-<div id="hint">轻点画面 · 全屏游玩</div>
+<div id="hint" style="display:none"></div>
 <button type="button" id="fsBtn" aria-label="全屏游玩" title="全屏游玩">
   <svg class="fs-e" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
   <svg class="fs-x" viewBox="0 0 24 24"><path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/></svg>
 </button>
-<div id="fsToast"></div>
 <style>
   #boot-veil{position:fixed;inset:0;z-index:99999;background:#f6efdd;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#241d18;transition:opacity .5s ease;}
   #boot-veil.hide{opacity:0;pointer-events:none;}
@@ -120,7 +141,6 @@
   #boot-veil .bv-sub{font-size:13px;color:#5a4f45;letter-spacing:.05em;}
   #boot-veil .bv-bar{width:180px;height:5px;margin:16px auto 0;border-radius:99px;background:rgba(36,29,24,.12);overflow:hidden;}
   #boot-veil .bv-hint{display:none}
-  #hint{position:fixed;left:0;right:0;bottom:18px;z-index:99998;text-align:center;font-size:13px;color:#eafaf5;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none;animation:bvh 2.2s ease-in-out infinite;}
   /* 常驻全屏按钮（照钓鱼时光）：地址栏只有 requestFullscreen 能收起，
      而它必须落在用户手势里 —— 第一次点屏那下经常落在加载遮罩上被吞掉，
      所以给一颗随时能点的圆钮，别再赌"第一下"。 */
@@ -136,8 +156,6 @@
      引擎在部分安卓（带手写笔 any-pointer:fine）会误判有键盘，这里按触屏兜底收掉。 */
   body.touch-ui #cn-help-ui{display:none !important;}
   body.touch-ui #cn-freelook-ui span:last-child{display:none !important;}
-  #fsToast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translateX(-50%);z-index:99999;max-width:86vw;padding:10px 14px;border-radius:12px;background:rgba(20,56,58,.92);color:#eafaf5;font:13px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;opacity:0;visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s;pointer-events:none;}
-  #fsToast.on{opacity:1;visibility:visible;transition:opacity .24s ease,visibility 0s;}
   @keyframes bvh{0%,100%{opacity:.35}50%{opacity:.9}}
   #boot-veil .bv-bar i{display:block;height:100%;width:0;background:#3f7c72;transition:width .25s ease;}
 </style>
@@ -278,6 +296,8 @@
     return Promise.resolve(false);
   }
   var toastEl=document.getElementById("fsToast"), toastTimer=0;
+  /* 不给文字提示：全屏进不去就直接把画面转横（见 #ma-rotate），
+     说不通的机型才靠这一行 console 留证据，页面上不出现任何说明。 */
   function toast(msg,ms){
     if(!toastEl) return;
     toastEl.textContent=msg;
@@ -286,13 +306,9 @@
     toastTimer=setTimeout(function(){ toastEl.classList.remove("on"); }, ms||5200);
   }
   function onFSUnavailable(){
-    if(isStandalone()) return;   /* 从桌面图标打开本来就没地址栏，不用劝 */
-    var msg = isIos()
-      ? "iPhone 的浏览器不让网页全屏 · 点「分享」→「添加到主屏幕」，从桌面图标打开就没有顶栏了"
-      : isHarmony()
-      ? "这个浏览器没给网页全屏 · 可以用浏览器菜单里的「全屏模式」，或「添加到桌面」从图标打开"
-      : "浏览器没给网页全屏 · 画面已按可见区域排好，可以继续玩";
-    toast(msg, 6500);
+    /* iOS / 鸿蒙 / 微信这类内核：requestFullscreen 无效时不再弹字，
+       直接交给旋转铺满自己解决横屏问题。 */
+    if (window.__maRotTryRotation) window.__maRotTryRotation();
   }
   var hintEl = document.getElementById("hint");
   var fsBtn = document.getElementById("fsBtn");
@@ -404,7 +420,7 @@
    国内那条路经常 40~50 秒都拿不回来（实测），用户就卡在遮罩上。
    这里等 SW 就绪并 claim 之后再动态注入，请求就能走 CDN 镜像，3 秒左右。 */
 (function(){
-  var src = "./assets/webgl-CS4l6lxD.js";
+  var src = "./assets/webgl-CS4l6lxD-fx2.js";
   var fired = false;
   function boot(){
     if (fired) return; fired = true;
@@ -560,6 +576,80 @@
   setInterval(ensure, 1000);
 })();
 </script>
+<!-- 旋转铺满（微信 / iOS Safari / 鸿蒙这类锁不住横屏的内核）：
+     引擎只在 resize 时读一次视口尺寸（App3D 里的 Aa: Math.max(2,window.innerWidth)），
+     所以光用 CSS 转画面没用 —— 还得让它「以为」视口就是横的。
+     做法：①喂 window.__cnVW/__cnVH 假视口（已打进 assets 的 Aa）
+           ②给 <html> 挂 ma-rot，由 CSS 把 #app / 文字层整体 rotate(90deg)，DOM 一个不搬
+           ③clientX/clientY 是视口坐标、不随 transform 变，所以引擎里三处读点
+             换成 __cnPXX/__cnPXY 就地换算（assets 里已打指针补丁）。
+     入口只有一个：右下那颗全屏圆钮（#fsBtn）。点了、真全屏没成、画面还是竖的，就转；
+     已经在转的时候再点一下就转回来。页面上不出现任何文字说明。 -->
+<script id="ma-rotate">
+(function () {
+  /* 视口坐标 ↔ 画面本地坐标：画面 (x,y) → 屏幕 (W - y, x)，W = 竖持时的 innerHeight。
+     所以屏幕点 (vx,vy) 对应的画面坐标是 (vy, W - vx)，其中 W - vx 就是 __cnVH - clientX。
+     未旋转（__cnVW 为 0）时原样返回，退出后引擎不需要任何额外处理。 */
+  window.__cnPXX = function (e) { if (!window.__cnVW || !e) return e ? e.clientX : 0; return e.clientY; };
+  window.__cnPXY = function (e) { if (!window.__cnVW || !e) return e ? e.clientY : 0; return window.__cnVH - e.clientX; };
+
+  var on = false;
+  var root = document.documentElement;
+
+  function isPortrait() { return window.innerHeight > window.innerWidth; }
+  function fire() {
+    try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+    setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }, 120);
+    setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }, 520);
+  }
+
+  function enter() {
+    if (on || !isPortrait()) return;
+    window.__cnVW = window.innerHeight;   /* 横过来之后画面的宽 */
+    window.__cnVH = window.innerWidth;    /* 横过来之后画面的高 */
+    root.classList.add("ma-rot");
+    on = true;
+    fire();
+  }
+
+  function leave() {
+    if (!on) return;
+    on = false;
+    root.classList.remove("ma-rot");
+    window.__cnVW = 0;
+    window.__cnVH = 0;
+    fire();
+  }
+
+  /* 给全屏逻辑用：真全屏没成、画面仍是竖的 → 转 */
+  window.__maRotTryRotation = function () {
+    setTimeout(function () { if (isPortrait()) enter(); }, 60);
+  };
+
+  function bind() {
+    var b = document.getElementById("fsBtn");
+    if (!b) { setTimeout(bind, 150); return; }
+    if (b.__maRotBound) return;
+    b.__maRotBound = true;
+    /* 已经在旋转态：这颗钮就是「转回来」。capture 先手拿住，别让全屏逻辑再跑一遍。 */
+    b.addEventListener("click", function (ev) {
+      if (!on) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      leave();
+    }, { capture: true, passive: false });
+  }
+
+  window.addEventListener("resize", function () {
+    /* 设备自己转成横屏了（内核会跟随时）就自动退出，别叠两层 */
+    if (on && window.innerWidth > window.innerHeight) leave();
+  }, { passive: true });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+})();
+</script>
+
 <!-- ma:end (mobile-adapt host layer: js) -->
 
 </body>

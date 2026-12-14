@@ -60,10 +60,8 @@
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    padding: calc(34px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) 26px calc(4px + env(safe-area-inset-left));
+    padding: calc(24px + env(safe-area-inset-top)) calc(2px + env(safe-area-inset-right)) 20px calc(2px + env(safe-area-inset-left));
   }
-
-  .brand { display: flex; align-items: baseline; gap: 14px; }
 
   .back {
     font-family: var(--serif);
@@ -77,17 +75,6 @@
   }
 
   .back:hover, .back:focus-visible { color: var(--ink); }
-
-  .mark {
-    font-family: var(--serif);
-    font-size: clamp(30px, 5.4vw, 44px);
-    font-weight: 700;
-    letter-spacing: .04em;
-    line-height: 1;
-    margin: 0;
-  }
-
-  .mark a { color: var(--ink); text-decoration: none; }
 
   .top nav {
     display: flex;
@@ -489,7 +476,7 @@
 
   @media (max-width: 780px) {
     body { padding: 0 14px 40px; }
-    .top { padding-top: calc(26px + env(safe-area-inset-top)); padding-bottom: 20px; }
+    .top { padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: 20px; }
     .featured { grid-template-columns: 1fr; }
     .shot { min-height: 0; aspect-ratio: 16 / 9; }
     .body { padding: 18px 18px 20px; gap: 13px; }
@@ -500,7 +487,6 @@
   @media (max-height: 520px) and (orientation: landscape) {
     body { padding: 0 14px 20px; }
     .top { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
-    .mark { font-size: 26px; }
     .lede { font-size: 16px; margin-bottom: 16px; }
     .featured { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .shot { min-height: 0; aspect-ratio: auto; }
@@ -532,10 +518,7 @@
 <div class="wrap">
 
   <header class="top">
-    <div class="brand">
-      <a class="back" href="../" aria-label="返回大厅" title="返回大厅">← fuyuu</a>
-      <h1 class="mark"><a href="../">fuyuu<span>.</span>top</a></h1>
-    </div>
+    <a class="back" href="../" aria-label="返回大厅" title="返回大厅">← fuyuu</a>
     <nav>
       <a href="../#works">作品</a>
       <a href="#about">关于</a>
@@ -563,7 +546,7 @@
           <li>中文汉化</li>
           <li>手机可玩</li>
         </ul>
-        <p class="meta"><b>更新</b><span id="lastUpdated">2026-12-13</span></p>
+        <p class="meta"><b>更新</b><span id="lastUpdated">2026-12-14</span></p>
 
         <a class="cta" id="go2" role="button" tabindex="0" href="#play">开始游戏 <span class="arrow">→</span></a>
 
@@ -602,7 +585,7 @@
         <b>制作</b>Abeto 工作室 · Vicente Lucendo · Michael Sungaila<br>
         <b>音乐</b>Kevin Colombin<br>
         <b>本页</b>fuyuu 与朋友协力汉化 + 适配<br>
-        <b>更新</b><span>2026-12-13</span>
+        <b>更新</b><span>2026-12-14</span>
       </p>
     </div>
   </section>
@@ -757,7 +740,7 @@
      用户在本页停留期间就把引擎拿到手，进游戏少等一大截。 */
   (function prewarm() {
     if (!("serviceWorker" in navigator)) return;
-    var urls = ["./assets/webgl-CS4l6lxD.js", "./assets/App3D-DwM1eiaC.js"];
+    var urls = ["./assets/webgl-CS4l6lxD-fx2.js", "./assets/App3D-DwM1eiaC-fx3.js"];
     function kick() {
       urls.forEach(function (u) {
         try { fetch(u, { cache: "force-cache", credentials: "same-origin" }).catch(function () {}); } catch (e) {}
