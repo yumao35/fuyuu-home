@@ -3,10 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- 明确声明浅色页面：Chrome/系统据此给状态栏用深色图标（页面顶部是浅蓝渐变，原版状态栏图标就是黑色） -->
+<meta name="color-scheme" content="light">
 <!-- 全屏 App 化：iOS 独立 WebApp + PWA 可安装，隐藏浏览器地址栏/工具栏，只保留系统状态栏 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- 系统状态栏按钮用深色（黑）图标：原版就是黑色图标；iOS 独立应用用 default（黑字），Android 靠上面的 color-scheme:light + theme-color -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="supported-color-schemes" content="light">
 <meta name="apple-mobile-web-app-title" content="阳光校园跑">
 <meta name="theme-color" content="#F5F9FF">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,6 +21,7 @@
 <title>山东财经大学 · 阳光校园跑</title>
 <style>
 :root{
+  color-scheme:light;
   --bg:#F5F9FF;
   --white:#fff;
   --blue:#1777FF;
@@ -154,10 +159,8 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .s2{background:#fff}
 .s2 .nav{color:#2B3038;position:absolute;left:0;right:0;top:0;height:calc(40px + var(--sat, env(safe-area-inset-top)));padding-top:var(--sat, env(safe-area-inset-top));padding-right:18px;gap:8px}
 .s2 .nav .back{margin-left:-7px}
-.s2 .nav::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-14px;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.9) 55%,rgba(255,255,255,0) 100%);
-  opacity:0;transition:opacity .18s ease}
-.s2 .nav.scrolled::before{opacity:1}
+/* 冻结窗口（原版首页行为，见图）：状态栏+导航+校名/博士帽+头像/姓名 整块固定在顶部不随内容滚动，
+   下面的运动打卡卡/小贴士/问答从它下面滚过。导航不再随滚动变色（原来 .scrolled 的白色渐变去掉）。 */
 .s2 .nav-right{gap:0}
 .s2 .nav-right .bub{width:26px;height:26px}
 .s2 .nav-right .bub:first-child{margin-right:14px}
@@ -170,7 +173,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
    只叠 DOM 头像/姓名（会变）与 DOM 冻结导航。
    旧 hat.png / hero_home_r.png 的白色过渡带随两张图一起弃用。 */
 .hero-home{
-  position:relative;flex:none;padding-top:var(--sat, env(safe-area-inset-top));
+  position:sticky;top:0;z-index:5;flex:none;padding-top:var(--sat, env(safe-area-inset-top));
   background:linear-gradient(180deg,#F6FFFF 0px,#DDEDFE 9px,#DDEDFE 20px,#E0EEFF 26px,#E1EEFF 33px,#E2F0FF 52px);
 }
 .hero-home .s2top{display:block;width:100%;height:auto;pointer-events:none}
@@ -268,15 +271,18 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .hero-det .halo{display:none}
 .hero-det .cloud{display:none}
 .hero-det .runner{display:none}
-/* 详情页顶栏：常驻冻结，只有这一行不随内容滚动；始终透明底 */
+/* 详情页冻结窗口：不是"画在头图里的文字"，而是一条常驻固定的栏（取参考图顶部 nav 行原样像素）。
+   栏背景 = 头图上沿 0..33.7 css 的原图切片（含「返回 跑步详情」+ 星/…/×），下沿 70.6 css 停在跑者头顶(≈71)之上；
+   栏内 DOM 子元素全部透明（只保留返回热区），这样静止/滚动时冻结栏完全一样，不闪、不换、不消失。 */
 .s3{background:#fff}
 .s3 .nav{
   position:absolute;left:0;right:0;top:0;z-index:8;color:#2C3037;
-  height:calc(46px + var(--sat, env(safe-area-inset-top)));
+  height:calc(var(--sat, env(safe-area-inset-top)) + 41.7px);overflow:hidden;
   padding:var(--sat, env(safe-area-inset-top)) 8px 0 10.7px;gap:4px;
-  background:transparent;transition:opacity .16s ease;
+  background:#DCEDFE url(assets/det_hdr_m2.png) 0 calc(var(--sat, env(safe-area-inset-top)) - 3.3px)/100% auto no-repeat;
 }
-.s3 .nav.off{opacity:0;pointer-events:none}
+.s3 .nav > *{opacity:0;pointer-events:none}
+.s3 .nav > .back{pointer-events:auto}
 .s3 .nav .back,.s3 .nav-right{transform:translateY(1.6px)}
 .s3 .nav-right{gap:6px}
 .s3 .tool-pill{height:33px;border-radius:16.5px;background:rgba(255,255,255,.60);padding:0 13px 0 18px;gap:10px}
@@ -662,7 +668,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
       </div>
       <div class="ldg"><div class="spin"></div><div class="t">加载中...</div></div>
     </div>
-    <div class="nav off" id="s3nav">
+    <div class="nav" id="s3nav">
       <div class="back" data-go="home">
         <svg viewBox="0 0 12 21"><path d="M10.5 1.2 2 10.5l8.5 9.3"/></svg>
       </div>
@@ -1088,8 +1094,6 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     if(name === 'detail'){
       var sc3 = $('#s3scroll');
       if(sc3) sc3.scrollTop = 0;
-      var nv3 = $('#s3nav');
-      if(nv3) nv3.classList.add('off');
     }
     if(name === 'home'){
       var sc2b = $('#s2 .scroll');
@@ -1099,28 +1103,9 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   }
 
   // 首页：与详情页同构——只有顶栏冻结，头像与背景卡片随内容滚走；滚动后顶栏加一层白色渐隐避免和卡片打架
-  (function(){
-    var sc = $('#s2 .scroll'), nv = $('#s2 .nav');
-    if(!sc || !nv) return;
-    sc.addEventListener('scroll', function(){
-      nv.classList.toggle('scrolled', sc.scrollTop > 8);
-    }, {passive:true});
-  })();
+  /* 旧：首页滚动时给导航加白色渐变 —— 现在首页顶部整块冻结（hero-home sticky），冻结窗口不随滚动变化，已停用 */
   // 详情页：顶栏永远冻结，背景卡片/头像随内容滚走
-  (function(){
-    var sc = $('#s3scroll'), nv = $('#s3nav');
-    if(!sc || !nv) return;
-    /* 头图整体下移了 sat-3.3px，烘焙导航行底边 ≈ sat+35（设计稿px）；
-       等它完全滚出顶边再让冻结的 DOM 导航接管，避免出现两行“跑步详情”。 */
-    function s3Th(){
-      var pad = parseFloat(getComputedStyle(nv).paddingTop) || 0;
-      return pad + 35;
-    }
-    sc.addEventListener('scroll', function(){
-      if(sc.scrollTop > s3Th()) nv.classList.remove('off');
-      else nv.classList.add('off');
-    }, {passive:true});
-  })();
+  /* 旧：详情页滚动阈值切换 .off（烘焙行→DOM 行淡入互换）—— 冻结栏现在常驻固定（见 .s3 .nav 的整条切片背景），已停用 */
   // 初始：登录在搜一搜页（支持 ?s=home 直达，方便截图与分享）
   var SHOT = /[?&]shot=1/.test(location.search) || /[?&]hidefab=1/.test(location.search);
   var _GEND = null;
