@@ -96,7 +96,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
 /* ---------- 1. 搜一搜 ---------- */
 .s1{background:#F0F1F6}
-.s1 .nav{height:calc(40px + var(--sat, env(safe-area-inset-top)));align-items:center;padding:0 11px 0 12px;gap:13.9px}
+.s1 .nav{height:calc(40px + var(--sat, env(safe-area-inset-top)));padding:var(--sat, env(safe-area-inset-top)) 11px 0 12px;align-items:center;gap:13.9px}
   .s1 .nav .back{margin-left:0}
 .searchbox{
   flex:1;align-self:flex-start;display:flex;align-items:center;gap:6px;height:39px;
@@ -148,7 +148,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
 /* ---------- 2. 运动首页 ---------- */
 .s2{background:#fff}
-.s2 .nav{color:#2B3038;position:absolute;left:0;right:0;top:0;height:calc(40px + var(--sat, env(safe-area-inset-top)));padding-right:18px;gap:8px}
+.s2 .nav{color:#2B3038;position:absolute;left:0;right:0;top:0;height:calc(40px + var(--sat, env(safe-area-inset-top)));padding-top:var(--sat, env(safe-area-inset-top));padding-right:18px;gap:8px}
 .s2 .nav .back{margin-left:-7px}
 .s2 .nav::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-14px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.9) 55%,rgba(255,255,255,0) 100%);
@@ -274,6 +274,9 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .dfield{position:absolute;z-index:6;line-height:1;white-space:nowrap;color:#1F2430;
   font-family:"Noto Sans SC","PingFang SC","Source Han Sans SC","Microsoft YaHei",sans-serif}
 .dname{left:19.86%;top:35.6%;font-size:16.5px;font-weight:600;color:#17181A}
+/* 「单次不少于 N 公里」：底图里这行本来烘焙死了，女生页永远是「2公里」。
+   已从 det_hdr_m2/f2.png 里抹白，改由 DOM 按性别画（男 2 / 女 1.5）。 */
+.dsub{left:20.417%;top:58.34%;font-size:12.3px;font-weight:400;color:#9D9D9D;letter-spacing:.1px}
 .dstat{top:92.6%;font-size:18.5px;font-weight:500;letter-spacing:-.1px;cursor:text}
 .dstat b{font-weight:430;font-size:17.8px}
 .dstat i{font-style:normal;font-weight:400;font-size:12.2px;margin-left:3.2px;opacity:.9}
@@ -287,7 +290,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .s3 .nav{
   position:absolute;left:0;right:0;top:0;z-index:8;color:#2C3037;
   height:calc(46px + var(--sat, env(safe-area-inset-top)));
-  padding:0 8px 0 10.7px;gap:4px;
+  padding:var(--sat, env(safe-area-inset-top)) 8px 0 10.7px;gap:4px;
   background:transparent;transition:opacity .16s ease;
 }
 .s3 .nav.off{opacity:0;pointer-events:none}
@@ -357,7 +360,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
 /* ---------- 4. 计划详情 ---------- */
 .s4{background:#fff}
-.s4 .nav{background:#fff;height:calc(46px + var(--sat, env(safe-area-inset-top)));padding:0 8px 0 10.7px}
+.s4 .nav{background:#fff;height:calc(46px + var(--sat, env(safe-area-inset-top)));padding:var(--sat, env(safe-area-inset-top)) 8px 0 10.7px}
 .s4 .nav .back,.s4 .nav-right{transform:translateY(1.6px)}
 .s4 .nav-right{gap:6px}
 .s4 .tool-pill{height:33px;border-radius:16.5px;background:#FAFAFA;padding:0 13px 0 18px;gap:10px}
@@ -692,11 +695,12 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     </div>
     <div class="s3scroll" id="s3scroll">
     <div class="hdrimg">
-      <img id="detHdr" src="assets/det_hdr_m.png" alt="">
+      <img id="detHdr" src="assets/det_hdr_m2.png" alt="">
       <span class="dfield dname" id="detName">张三</span>
-      <span class="dfield dstat" id="stCntCell" style="left:6.67%"><b id="stCnt">36</b><i>次</i></span>
-      <span class="dfield dstat" id="stKmWrap" style="left:37.95%"><b id="stKm">75.74</b><i>km</i></span>
-      <span class="dfield dstat" id="stDurWrap" style="left:69.2%"><b id="stDur">04:52:36</b></span>
+      <span class="dfield dsub" id="subKmText">单次不少于2公里</span>
+      <span class="dfield dstat" id="stCntCell" style="left:6.67%"><b id="stCnt">51</b><i>次</i></span>
+      <span class="dfield dstat" id="stKmWrap" style="left:37.95%"><b id="stKm">105.23</b><i>km</i></span>
+      <span class="dfield dstat" id="stDurWrap" style="left:69.2%"><b id="stDur">08:52:07</b></span>
       <div class="hot h-back" data-go="home"></div>
       <div class="hot h-plan" data-go="plan"></div>
       <div class="hot h-avatar" id="avaHot"></div>
@@ -787,7 +791,8 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
   var store = null;
 
-  var DATA_VER = 6;   // 生成规则一变就 +1：老 localStorage 里的记录会按新规则重算
+  var DATA_VER = 8;   // 生成规则一变就 +1：老 localStorage 里的记录会按新规则重算
+  var OLD_DEFAULT_N = 36;   // 旧版默认打卡次数（仅为迁移识别用）
   function load(){
     try{
       var raw = localStorage.getItem(KEY);
@@ -797,6 +802,9 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
           if(o.v !== DATA_VER){
             o.v = DATA_VER;
             var lv = o.level || {};
+            // 旧版默认的 36 次（用户没手动改过的）迁移到「计划目标」最低完成次数，现在是 51
+            if(o.n.male === OLD_DEFAULT_N){ o.n.male = minRuns(o.male); }
+            if(o.n.female === OLD_DEFAULT_N){ o.n.female = minRuns(o.female); }
             o.male.records = gen(o.male, o.n.male, lv.male || 1);
             o.female.records = gen(o.female, o.n.female, lv.female || 1);
             try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){}
@@ -806,7 +814,8 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
       }
     }catch(e){}
     var s = { v: DATA_VER, gender:'male', male: basePlan('male'), female: basePlan('female'), n:{}, level:{male:1,female:1}, shot:false };
-    s.n.male = 36; s.n.female = 36;      // 初始打卡次数（参考图上这一页就是 36 次）
+    // 初始打卡次数 = 校园跑「计划目标」的最低完成次数（当前 51 次），不再是参考图的 36 次
+    s.n.male = minRuns(s.male); s.n.female = minRuns(s.female);
     s.male.records = gen(s.male, s.n.male, 1);
     s.female.records = gen(s.female, s.n.female, 1);
     return s;
@@ -834,13 +843,16 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  /* 参考视频《跑步详情》权威数字：36 次 → 已跑 84.76km / 07:07:16，
-     最近两条 2.01公里 00:09:02 4'29" 236步/分、2.00公里 00:09:15 4'37" 169步/分，
-     首页「本月总计完成 2 次」。这里把生成器锚到这套数字上：
-       平均单次里程 = 84.76/36，平均配速 = 25636s/84.76km；
-     再按比例归一，使任意次数 n 的「总里程 / 总时长」都和参考一致。 */
-  var REF_AVG_KM = 84.76 / 36;                       // ≈2.3544 km/次
+  /* 参考视频《跑步详情》：36 次 → 84.76km / 07:07:16，最近两条
+     2.01公里 00:09:02 4'29" 236步/分、2.00公里 00:09:15 4'37" 169步/分，
+     首页「本月总计完成 2 次」。这里只沿用它的「配速」锚点；
+     单次里程不再按参考总量归一 —— 用户定了硬上下限（男 2.0~2.2 / 女 1.5~1.7），
+     从下限起步、指数递减，总量由分布自然累加，任何一条都不许越过上下限。 */
   var REF_AVG_PACE = (7*3600 + 7*60 + 16) / 84.76;   // ≈302.4 s/km（总体偏慢，个别快）
+  var KM_SPAN = 0.2;      // 单次里程上限 = 单次最低里程 + 0.2（男 2.0~2.2 / 女 1.5~1.7）
+  var KM_LAMBDA = 14;     // 指数递减斜率：越大越贴着下限
+  var REF_PACE_A = 542 / 2.0149;   // ≈269.0 s/km：参考第 1 条（4'29"）
+  var REF_PACE_B = 555 / 2.0036;   // ≈277.0 s/km：参考第 2 条（4'37"）
   function gen(plan, n, level){
     n = Math.max(0, Math.min(n|0, 400));
     if(!n) return [];
@@ -855,14 +867,13 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
     var out = [];
 
-    // ① 本月只留 2 条（对上首页「本月总计完成 2 次」）：2 号、1 号，即参考里那两条
-    //    里程存 4 位小数：显示按 2 位（2.01/2.00），但配速用的是精确里程，
-    //    才能复现参考的 4'29"、4'37"（542s/2.0149≈269s、555s/2.0036≈277s）。
-    if(n >= 2){
-      out.push({ km: 2.0149, dur: 9*60+2, cad: 236, ts: ym + '-02 21:57:51' });
-      out.push({ km: 2.0036, dur: 9*60+15, cad: 169, ts: ym + '-01 19:19:16' });
-    } else if(n === 1){
-      out.push({ km: 2.0149, dur: 9*60+2, cad: 236, ts: ym + '-02 21:57:51' });
+    // ① 本月只留 2 条（对上首页「本月总计完成 2 次」）：2 号、1 号
+    //    里程 = 单次最低里程 + 参考里那两条的「零头」（男 2.0149 / 2.0036），
+    //    配速沿用参考的 4'29" / 4'37" —— 女生下限不同，零头与时长按同一配速等比缩，
+    //    这样任何性别都不越过 2.2 / 1.7 的上限，也不复现出「女生跑 2 公里」。
+    if(n >= 1){
+      out.push({ km: lo + 0.0149, dur: Math.round((lo + 0.0149) * REF_PACE_A), cad: 236, ts: ym + '-02 21:57:51' });
+      if(n >= 2) out.push({ km: lo + 0.0036, dur: Math.round((lo + 0.0036) * REF_PACE_B), cad: 169, ts: ym + '-01 19:19:16' });
     }
 
     // ② 其余（n-2）条落在「计划开始 ~ 本月 1 号之前」，一条一天
@@ -880,34 +891,21 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     var dayUse = {};
     var restRecs = [];
     for(var i=0;i<rest;i++){
-      // 单次里程：最低线起步 + 指数长尾（少数跑得远，把均值拉到 2.35 左右）
-      var km = lo + Math.max(0, -Math.log(1 - rnd()) * 0.16);
+      /* 单次里程：下限起步 + 指数递减到上限（男 2.0~2.2 / 女 1.5~1.7）。
+         指数分布的样本超过上限就重抽（不封顶 —— 封顶会在上限处堆出一个尖峰）。 */
+      var ex = 0;
+      do { ex = -Math.log(1 - rnd()) / KM_LAMBDA; } while(ex > KM_SPAN);
+      var km = lo + ex;
       var cad = Math.round(148 + rnd() * 52);
-      restRecs.push({ km: km, cad: cad });
+      // 时长 = 里程 × 参考配速（±14% 抖动）：统计页的「总时长」就是这些记录的自然累加
+      var dur = Math.round(km * REF_AVG_PACE * (0.86 + rnd() * 0.30));
+      restRecs.push({ km: km, dur: dur, cad: cad });
     }
-    // 里程归一：让「总里程 - 已固定两条」正好等于目标总量
-    var targetKm = Math.round(n * REF_AVG_KM * 100) / 100;   // n=36 → 84.76
-    var fixedKm = out.reduce(function(a,r){ return a + r.km; }, 0);
+    // 里程不再做总量归一（那会把个别记录顶出上限）：总量 = 各条自然累加。
     if(restRecs.length){
-      var baseKm = restRecs.reduce(function(a,r){ return a + r.km; }, 0) || 1;
-      var needKm = Math.max(0.01, targetKm - fixedKm);
-      var fk = needKm / baseKm;
-      restRecs.forEach(function(r){ r.km = Math.max(lo, Math.round(r.km * fk * 100) / 100); });
-      var curKm = out.reduce(function(a,r){ return a + r.km; }, 0) + restRecs.reduce(function(a,r){ return a + r.km; }, 0);
-      restRecs[restRecs.length - 1].km = Math.round((restRecs[restRecs.length - 1].km + (targetKm - curKm)) * 100) / 100;
-      if(restRecs[restRecs.length - 1].km < lo) restRecs[restRecs.length - 1].km = lo;
-    }
-    // 配速/时长归一：让「总时长」正好等于参考的 n 比例值
-    var targetDur = Math.round(targetKm * REF_AVG_PACE);     // n=36 → 25636 s
-    var fixedDur = out.reduce(function(a,r){ return a + r.dur; }, 0);
-    if(restRecs.length){
-      var baseDur = 0;
-      restRecs.forEach(function(r){ r.durRaw = Math.round(r.km * (REF_AVG_PACE * (0.86 + rnd() * 0.30))); baseDur += r.durRaw; });
-      var needDur = Math.max(1, targetDur - fixedDur);
-      var fd = needDur / (baseDur || 1);
-      restRecs.forEach(function(r){ r.dur = Math.max(1, Math.round(r.durRaw * fd)); });
-      var curDur = out.reduce(function(a,r){ return a + r.dur; }, 0) + restRecs.reduce(function(a,r){ return a + r.dur; }, 0);
-      restRecs[restRecs.length - 1].dur = Math.max(1, restRecs[restRecs.length - 1].dur + (targetDur - curDur));
+      restRecs.forEach(function(r){
+        r.km = Math.min(lo + KM_SPAN, Math.round(r.km * 10000) / 10000);
+      });
     }
     // ③ 给 rest 记录分配日期/时间
     var usedDays = 0;
@@ -958,7 +956,13 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     var img = S.gender === 'male' ? 'assets/avatar_m2.png' : 'assets/avatar_f2.png';
     $('#avatarHome img').src = img;
     var hd = $('#detHdr');
-    if(hd) hd.src = S.gender === 'male' ? 'assets/det_hdr_m.png' : 'assets/det_hdr_f.png';
+    if(hd) hd.src = S.gender === 'male' ? 'assets/det_hdr_m2.png' : 'assets/det_hdr_f2.png';
+    setT_subKm();
+  }
+  // 「单次不少于 N 公里」跟着性别走（底图已抹白，这行由 DOM 画）
+  function setT_subKm(){
+    var el = $('#subKmText');
+    if(el) el.textContent = '单次不少于' + S[S.gender].minKm + '公里';
   }
 
   function renderDetail(){
@@ -971,7 +975,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     setT('#detName', p.name);
     setT('#lvText', p.level);
     setT('#goalNumV', p.target);
-    setT('#minKmText', '单次不少于' + p.minKm + '公里');
+    setT_subKm();
 
     setT('#planNameText', p.planName);
     setT('#stCnt', t.cnt);
@@ -1159,24 +1163,14 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
   (function(){
     var app = document.getElementById('app');
     var DESIGN_W = 390, DESIGN_H = 844;
-    function safeTop(){
-      // 独立 WebApp（iOS 状态栏/灵动岛、安卓沉浸式状态栏）下，fixed 元素会落到状态栏底下：
-      // 用与状态栏同色的实心占位块顶出真实状态栏高度，保证内容不被遮挡、只留系统状态栏。
-      var y = 0;
-      try{
-        var p = getComputedStyle(document.documentElement).getPropertyValue('--sat');
-        if(p) y = parseFloat(p) || 0;
-        if(!y && window.visualViewport && window.visualViewport.offsetTop > 0) y = window.visualViewport.offsetTop;
-      }catch(e){}
-      return y;
-    }
     function fit(){
       var vv = window.visualViewport;
       var vw = vv ? vv.width  : window.innerWidth;
       var vh = vv ? vv.height : window.innerHeight;
       if(!vw || !vh) return;
-      var top = safeTop();
-      var availH = Math.max(1, vh - top);              // 扣掉状态栏占位后的可用高度
+      // 状态栏高度不再在这里二次扣/二次平移：各屏顶栏自己的 padding-top 已经用 --sat 让过一次，
+      // 再平移整页就又顶出一条空白带（用户实测反馈的就是这个）。
+      var availH = Math.max(1, vh);
       // 桌面/平板预览 + 横屏手机：等比 contain，居中摆成一台「手机样机」（手机竖屏用不到，这里只为桌面/横屏好看）
       var contain = (vw >= 520 && vh >= 560) || (vw > vh);
       var k, offX, offY, appH;
@@ -1196,10 +1190,8 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
       app.style.width  = DESIGN_W + 'px';
       app.style.height = appH + 'px';
       app.style.transformOrigin = '0 0';
-      app.style.transform = 'translate(' + offX.toFixed(1) + 'px,' + (top + offY).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
+      app.style.transform = 'translate(' + offX.toFixed(1) + 'px,' + offY.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
       document.documentElement.style.setProperty('--ma-k', k.toFixed(4));
-      var sb = document.getElementById('__statusbar');
-      if(sb) sb.style.height = top + 'px';
     }
     fit();
     window.addEventListener('resize', fit);
@@ -1428,18 +1420,30 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
 
 </script>
 
-<!-- 全屏 App 化：独立 WebApp / 沉浸式浏览器下，顶部用状态栏同色占位块顶出系统状态栏高度，
-     内容不被遮挡，视觉上只剩手机自带状态栏（无浏览器地址栏）。高度由 fit() 按 --sat 写入。 -->
+<!-- 顶部安全区只算一次：--sat = 系统状态栏高度，且只在「已添加到主屏幕」的独立应用里生效。
+     · 普通浏览器标签页（用户实测的环境）：网页视口本来就在状态栏下方，env() 却可能仍有值，
+       再让出来就是每页顶上一整条空白带 —— 所以这里默认 0，页面内容直接从屏幕最上沿开始。
+     · 独立应用（display-mode: standalone / minimal-ui / iOS navigator.standalone）：真的盖在状态栏下面，
+       才用 env(safe-area-inset-top) 给各页顶栏让出高度。
+     · 全屏（display-mode: fullscreen / requestFullscreen 之后）不算独立应用：状态栏此时已被隐藏，
+       再让 env() 就是凭空一条空带（vivo 浏览器实测全屏下 env(safe-area-inset-top) 仍报 ~36px）。
+     以前额外还做了 fixed 占位块 + fit() 把整页下移 --sat，等于让了两遍，空带更宽 —— 已删。
+     调试仍可用 ?sat=N 临时顶开以对比参考图。 -->
 <style>
   :root{
-    --sat: env(safe-area-inset-top, 0px);
+    --sat: 0px;
   }
-  #__statusbar{
-    position:fixed;left:0;top:0;right:0;width:100%;height:0;z-index:2147483000;
-    background:var(--bg);pointer-events:none;
-  }
+  html.pwa{ --sat: env(safe-area-inset-top, 0px); }
 </style>
-<div id="__statusbar" aria-hidden="true"></div>
+<script>
+  (function(){
+    try{
+      var m = window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+              window.matchMedia('(display-mode: minimal-ui)').matches);
+      if(m || window.navigator.standalone === true) document.documentElement.classList.add('pwa');
+    }catch(e){}
+  })();
+</script>
 
 <!-- 常驻「全局」按钮（照信使做法）：普通浏览器里地址栏/工具栏只能靠 requestFullscreen 收起，
      而它必须落在用户手势里——给一颗随时能点的圆钮，别再赌「第一下点屏」。
