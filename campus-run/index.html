@@ -284,15 +284,12 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 }
 .s3 .nav > *{pointer-events:auto}
 .s3 .nav .back,.s3 .nav-right{transform:translateY(1.6px)}
-/* 这排按钮：静止（在背景卡上）时有原版那种白色半透明气泡底；一旦向下滚动（内容从行背后过），
-   把气泡底/光环去掉，只留星/…/× 图标（不留"液态玻璃框"在内容上）；回顶部再恢复。
-   胶囊内点/叉之间的细竖线是原版有的，保留。 */
+/* 详情页这排按钮不要任何"液态玻璃"底/光环：星、…、× 就是深色图标直接浮在上面（静止和滚动都一样，没有气泡框）；
+   胶囊里点/叉之间的细竖线原版有，保留。 */
 .s3 .nav-right{gap:6px}
-.s3 .tool-pill{height:33px;border-radius:16.5px;background:rgba(255,255,255,.60);padding:0 13px 0 18px;gap:10px;transition:background .12s,box-shadow .12s}
+.s3 .tool-pill{height:33px;border-radius:16.5px;background:transparent;box-shadow:none;padding:0 13px 0 18px;gap:10px}
 .s3 .tool-pill .psep{background:rgba(160,168,180,.34)}
-.s3 .nav-right .bub{background:rgba(255,255,255,.60);box-shadow:0 0 0 6.5px rgba(255,255,255,.30),0 1px 4px rgba(40,80,150,.05);transform:translateX(-2px);transition:background .12s,box-shadow .12s}
-.s3 .nav.scrolled .nav-right .bub{background:transparent;box-shadow:none}
-.s3 .nav.scrolled .tool-pill{background:transparent;box-shadow:none}
+.s3 .nav-right .bub{background:transparent;box-shadow:none;transform:translateX(-2px)}
 .s3 .nav-right .bub svg{width:19px;height:19px}
 .s3 .tool-pill>svg[viewBox="0 0 22 12"]{width:22px;height:12px}
 .s3 .tool-pill>svg[viewBox="0 0 24 24"]{width:26px;height:26px;stroke-width:1.45}
@@ -1113,14 +1110,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   // 首页：与详情页同构——只有顶栏冻结，头像与背景卡片随内容滚走；滚动后顶栏加一层白色渐隐避免和卡片打架
   /* 旧：首页滚动时给导航加白色渐变 —— 现在首页顶部整块冻结（hero-home sticky），冻结窗口不随滚动变化，已停用 */
   // 详情页：顶栏永远冻结，背景卡片/头像随内容滚走
-  /* 详情页：滚动后给导航行加 .scrolled —— 只用来把星/…/× 的白色气泡底去掉（行本身一直固定不动，内容从背后过时不留玻璃框） */
-  (function(){
-    var sc = $('#s3scroll'), nv = $('#s3nav');
-    if(!sc || !nv) return;
-    sc.addEventListener('scroll', function(){
-      nv.classList.toggle('scrolled', sc.scrollTop > 8);
-    }, {passive:true});
-  })();
+  /* 详情页导航行：一直固定不动、无玻璃气泡底，滚动时不需要任何切换（旧 .scrolled / .off 逻辑均已删） */
   // 初始：登录在搜一搜页（支持 ?s=home 直达，方便截图与分享）
   var SHOT = /[?&]shot=1/.test(location.search) || /[?&]hidefab=1/.test(location.search);
   var _GEND = null;
