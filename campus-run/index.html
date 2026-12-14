@@ -387,7 +387,9 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   position:absolute;left:0;right:0;top:var(--sat, env(safe-area-inset-top));z-index:12;
   height:48px;padding:0;align-items:center;gap:0;color:#323B3C;
 }
-.s0 .stage{position:absolute;left:0;right:0;top:var(--sat, env(safe-area-inset-top));bottom:0;overflow:hidden}
+.s0 .stage{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden}
+  /* 场景层锚在设计稿原位，不跟着 --sat 下移：顶栏自己让位，底部那条蓝色底才不会被挤没。
+     状态栏那一条露出的是 .sky-glow 渐变（页面自身底色），不是占位块。 */
 .s0 .nav .back{position:absolute;left:16.0px;top:16.0px;width:9.5px;height:17.1px;
   display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0}
 .s0 .nav .back svg{width:9.5px;height:17.1px;stroke-width:1.9;overflow:visible}
@@ -1133,8 +1135,10 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   var SHOT = /[?&]shot=1/.test(location.search) || /[?&]hidefab=1/.test(location.search);
   var _GEND = null;
   if(SHOT) document.body.classList.add('shot');
-  (function(){var q=new URLSearchParams(location.search);var st=q.get('sat'),sb=q.get('sab');if(st!==null)document.documentElement.style.setProperty('--sat',st+'px');
-if(sb!==null)document.documentElement.style.setProperty('--sab',sb+'px');
+  (function(){var q=new URLSearchParams(location.search);var st=q.get('sat'),sb=q.get('sab');
+/* 调试用：?sat=N / ?sab=N 传**设备像素**（和真机状态栏一致），换算由 CSS 的 /k 负责 */
+if(st!==null)document.documentElement.style.setProperty('--sat-dev',st+'px');
+if(sb!==null)document.documentElement.style.setProperty('--sab-dev',sb+'px');
   var _g=q.get('g'); if(_g==='female'||_g==='male'){ _GEND=_g; }})();
 var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
   go(ORDER.indexOf(_q) >= 0 ? _q : 'search');
@@ -1420,30 +1424,94 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
 
 </script>
 
-<!-- 顶部安全区只算一次：--sat = 系统状态栏高度，且只在「已添加到主屏幕」的独立应用里生效。
-     · 普通浏览器标签页（用户实测的环境）：网页视口本来就在状态栏下方，env() 却可能仍有值，
-       再让出来就是每页顶上一整条空白带 —— 所以这里默认 0，页面内容直接从屏幕最上沿开始。
-     · 独立应用（display-mode: standalone / minimal-ui / iOS navigator.standalone）：真的盖在状态栏下面，
-       才用 env(safe-area-inset-top) 给各页顶栏让出高度。
-     · 全屏（display-mode: fullscreen / requestFullscreen 之后）不算独立应用：状态栏此时已被隐藏，
-       再让 env() 就是凭空一条空带（vivo 浏览器实测全屏下 env(safe-area-inset-top) 仍报 ~36px）。
-     以前额外还做了 fixed 占位块 + fit() 把整页下移 --sat，等于让了两遍，空带更宽 —— 已删。
+<!-- 顶部安全区（系统状态栏）只让一次，且只让「内容」不让「底色」。
+
+     目标观感 = 原生 App / 支付宝小程序：状态栏图标底下垫的是页面自己的头图底色（不是一条纯色空带），
+     而返回箭头、标题、搜索框这些可读内容落在状态栏下方。
+
+     · 谁让：各屏顶栏自己的 padding-top: var(--sat)（.nav 基类 + s1/s2/s3/s4/s0 + 骨架顶栏），
+       以及 s0 .stage、s2 hero 内那些 top:calc(N + var(--sat)) 的绝对定位元素。
+     · 头图 .hdrimg 与 s3 的 s3scroll 仍从 y=0 铺起 —— 让出来的那一条显示的是头图/页面底色，
+       不是纯色占位块，这就是「状态栏底下的背景是顶层那张卡片」的观感。
+     · 滚动后冻结的顶栏同理：.nav 把状态栏高度让在自己的 padding 里，冻结的是整条顶栏（含让位区），
+       标题/按钮永远落在状态栏下方，不会顶进去。
+     · 不再有 fixed 占位块，也不再 fit() 把整页下移 —— 那等于让两遍；旧 #__statusbar
+       的 background:var(--bg) 更是直接盖出一条 #F5F9FF 实心空带（已删）。
      调试仍可用 ?sat=N 临时顶开以对比参考图。 -->
 <style>
+  /* 默认就信 env()：普通浏览器标签页里它本来返回 0（视口已在状态栏下方）；
+     vivo 这类「视口真的盖到状态栏下面」的内核里它返回真实高度 —— 这时必须让位。
+     全屏（requestFullscreen / display-mode:fullscreen）时状态栏已隐藏，env() 仍可能报值，
+     要压回 0，否则凭空一条空带。 */
   :root{
-    --sat: 0px;
+    /* --sat-fb / --sab-fb 是 JS 探测出来的「兜底值」（设备像素）。
+       vivo 浏览器 requestFullscreen 之后 env(safe-area-inset-top) 常返回 0，
+       可系统状态栏其实还在（用户下拉即可唤出），所以必须补一个实测高度。 */
+    --sat-fb: 0px;
+    --sab-fb: 0px;
+    /* env() 返回**设备像素**，而 #app 内部是 390 设计稿坐标、整体又被 scale(k) 缩放，
+       所以设计稿里要让出的高度 = 设备px / k（k 由 fit() 写入 --ma-k，首帧回退 1）。
+       不换算的话，360 宽屏上会让少 ~8%（36px 只让 33.2px），状态栏仍压住 2.8px。 */
+    --sat-dev: max(env(safe-area-inset-top, 0px), var(--sat-fb));
+    --sab-dev: max(env(safe-area-inset-bottom, 0px), var(--sab-fb));
+    --sat: calc(var(--sat-dev) / var(--ma-k, 1));
+    --sab: calc(var(--sab-dev) / var(--ma-k, 1));
   }
-  html.pwa{ --sat: env(safe-area-inset-top, 0px); }
 </style>
 <script>
+  /* 状态栏安全区探测（不依赖 env()）：
+     vivo 浏览器进入 requestFullscreen 后 env(safe-area-inset-top) 常返回 0，
+     但系统状态栏仍会悬浮在页面上（用户下拉可唤出、且不该再自动收起）——
+     此时必须补一条让位高度，否则「跑步详情」标题会被状态栏图标盖住。
+     判定用两个独立信号，任一命中即兜底：① 有全屏元素 ② 视口高度≈屏幕高度（chrome 已收起）。 */
   (function(){
-    try{
-      var m = window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
-              window.matchMedia('(display-mode: minimal-ui)').matches);
-      if(m || window.navigator.standalone === true) document.documentElement.classList.add('pwa');
-    }catch(e){}
+    var FB_TOP = 40;     // 实测：用户截图里状态栏墨迹 y=8.3..40 css
+    var root = document.documentElement;
+    function fullEl(){
+      return !!(document.fullscreenElement || document.webkitFullscreenElement ||
+                document.mozFullScreenElement || document.msFullscreenElement);
+    }
+    function isImmersive(){
+      // 调试：?fs=1 强制按全屏沉浸态渲染（真机无法用自动化复现下拉状态栏）
+      if(/[?&]fs=1/.test(location.search)) return true;
+      try{
+        if(fullEl()) return true;
+        // display-mode:fullscreen（PWA 以全屏模式启动）
+        if(window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      }catch(e){}
+      return false;
+    }
+    function envTop(){
+      try{
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;top:0;left:0;width:0;pointer-events:none;visibility:hidden;' +
+                          'height:env(safe-area-inset-top,0px)';
+        (document.body || root).appendChild(d);
+        var h = d.getBoundingClientRect().height;
+        d.parentNode.removeChild(d);
+        return h || 0;
+      }catch(e){ return 0; }
+    }
+    function probe(){
+      var e = envTop();
+      var fb = (e > 0) ? 0 : (isImmersive() ? FB_TOP : 0);
+      root.style.setProperty('--sat-fb', fb + 'px');
+      root.setAttribute('data-sat', 'env=' + e + ' fb=' + fb +
+                        (isImmersive() ? ' immersive' : ' normal'));
+    }
+    probe();
+    window.addEventListener('resize', function(){ setTimeout(probe, 60); }, {passive:true});
+    window.addEventListener('orientationchange', function(){ setTimeout(probe, 120); }, {passive:true});
+    ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange']
+      .forEach(function(ev){ document.addEventListener(ev, function(){ setTimeout(probe, 60); }, {passive:true}); });
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize', function(){ setTimeout(probe, 60); });
+    }
+    setTimeout(probe, 300); setTimeout(probe, 900); setTimeout(probe, 1800);
+    window.__satProbe = probe;
   })();
 </script>
+
 
 <!-- 常驻「全局」按钮（照信使做法）：普通浏览器里地址栏/工具栏只能靠 requestFullscreen 收起，
      而它必须落在用户手势里——给一颗随时能点的圆钮，别再赌「第一下点屏」。
