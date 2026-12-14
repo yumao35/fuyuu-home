@@ -10,6 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="阳光校园跑">
 <meta name="theme-color" content="#F5F9FF">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- 只许竖屏：UC/QQ/X5 内核认这两个 meta；Chromium 走 screen.orientation.lock + 下面的反向旋转兜底 -->
+<meta name="screen-orientation" content="portrait">
+<meta name="x5-orientation" content="portrait">
+<meta name="x5-page-mode" content="app">
 <title>山东财经大学 · 阳光校园跑</title>
 <style>
 :root{
@@ -1150,6 +1154,48 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
      · 矮屏手机（比 390:844 更矮胖，如 iPhone SE / iPhone 8）：按高度缩，左右留窄边居中。
      高度用 visualViewport，并按 offsetTop/Left 定位：iOS/安卓地址栏收放、
      微信内置浏览器、软键盘都不会把页面顶飞或吃掉底部。 */
+  /* 竖屏保护（本页只该竖屏用）：
+     ① 优先 screen.orientation.lock('portrait') —— 全屏 / 独立 PWA 下浏览器才允许，锁上后连系统都不会转；
+     ② 锁不上（普通标签页 / 内核不支持）时，把整页按屏幕角度反着转回竖屏，视觉上仍是竖屏，
+       物理转手机不会变成横版布局；桌面窗口横着不受影响（仍走 contain 居中手机壳）。 */
+  (function(){
+    var PHONE_RE = /Android|iPhone|iPod|Mobile|HarmonyOS/i;
+    window.__isPhoneView = function(){
+      try{ var ss = Math.min(screen.width||0, screen.height||0); if(ss>0 && ss<=560) return true; }catch(e){}
+      return PHONE_RE.test(navigator.userAgent||'');
+    };
+    window.__orientAngle = function(){
+      var a = 0;
+      try{
+        if(screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+        else if(typeof window.orientation === 'number') a = window.orientation;
+      }catch(e){}
+      return ((a % 360) + 360) % 360;
+    };
+    window.__tryPortraitLock = function(){
+      if(!window.__isPhoneView()) return;
+      try{
+        if(screen.orientation && screen.orientation.lock){
+          var p = screen.orientation.lock('portrait');
+          if(p && p.catch) p.catch(function(){});
+        }else if(screen.lockOrientation){
+          screen.lockOrientation('portrait');
+        }else if(screen.mozLockOrientation){
+          screen.mozLockOrientation('portrait');
+        }
+      }catch(e){}
+    };
+    try{ window.__tryPortraitLock(); }catch(e){}
+    ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(function(ev){
+      document.addEventListener(ev, function(){
+        setTimeout(function(){ window.__tryPortraitLock(); }, 80);
+        setTimeout(function(){ window.__tryPortraitLock(); }, 500);
+      });
+    });
+    window.addEventListener('orientationchange', function(){ setTimeout(function(){ window.__tryPortraitLock(); }, 60); });
+    window.addEventListener('resize', function(){ window.__tryPortraitLock(); });
+    document.addEventListener('pointerdown', function(){ window.__tryPortraitLock(); }, true);
+  })();
   (function(){
     var app = document.getElementById('app');
     var DESIGN_W = 390, DESIGN_H = 844;
@@ -1158,6 +1204,25 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
       var vw = vv ? vv.width  : window.innerWidth;
       var vh = vv ? vv.height : window.innerHeight;
       if(!vw || !vh) return;
+      /* 手机横屏 → 竖屏保护（见上）。短边当竖屏宽（与竖屏 k 一致），长边当竖屏高，整页旋转铺满。 */
+      if(window.__isPhoneView && window.__isPhoneView() && vw > vh){
+        if(window.__tryPortraitLock) window.__tryPortraitLock();
+        var a = window.__orientAngle ? window.__orientAngle() : 0;
+        var kp = vh / DESIGN_W;
+        var appHp = vw / kp;
+        app.style.width  = DESIGN_W + 'px';
+        app.style.height = appHp + 'px';
+        app.style.transformOrigin = '0 0';
+        if(a === 270){
+          /* 屏幕角 270°：内容顺时针转 90° 回正 */
+          app.style.transform = 'translate(' + vw.toFixed(1) + 'px,0px) rotate(90deg) scale(' + kp.toFixed(4) + ')';
+        }else{
+          /* 屏幕角 90°（或取不到角度的兜底）：内容逆时针转 90° 回正 */
+          app.style.transform = 'translate(0px,' + (DESIGN_W * kp).toFixed(1) + 'px) rotate(-90deg) scale(' + kp.toFixed(4) + ')';
+        }
+        document.documentElement.style.setProperty('--ma-k', kp.toFixed(4));
+        return;
+      }
       // 状态栏高度不再在这里二次扣/二次平移：各屏顶栏自己的 padding-top 已经用 --sat 让过一次，
       // 再平移整页就又顶出一条空白带（用户实测反馈的就是这个）。
       var availH = Math.max(1, vh);
