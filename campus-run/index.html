@@ -162,38 +162,17 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .s2 .tool-pill svg{width:22px;height:12px}
 .s2 .tool-pill .psep{display:none}
 .s2 .nav-title{font-size:18.4px;font-weight:400;letter-spacing:1.6px;margin-top:-4.5px;margin-left:0}
+/* 整块截图（参考图「使用小贴士那页」顶部）：校名、博士帽、卷轴、背景渐变全部直接用参考图像素，
+   只叠 DOM 头像/姓名（会变）与 DOM 冻结导航。
+   旧 hat.png / hero_home_r.png 的白色过渡带随两张图一起弃用。 */
 .hero-home{
-  position:relative;flex:none;height:calc(132px + var(--sat, env(safe-area-inset-top)));overflow:visible;
-  padding-top:var(--sat, env(safe-area-inset-top));
-  background:
-    radial-gradient(90% 120% at 104% 92%,#AFEAFE 0%,rgba(175,234,254,0) 62%),
-    radial-gradient(72% 70% at 56% 6%,rgba(255,255,255,.6),rgba(255,255,255,0) 72%),
-    linear-gradient(180deg,#E4F0FD 0%,#E9F3FE 42%,#E6F6FE 72%,#EDF9FE 100%);
+  position:relative;flex:none;padding-top:var(--sat, env(safe-area-inset-top));
+  background:linear-gradient(180deg,#F6FFFF 0px,#DDEDFE 9px,#DDEDFE 20px,#E0EEFF 26px,#E1EEFF 33px,#E2F0FF 52px);
 }
-.hero-bg{position:absolute;left:0;right:0;top:var(--sat, env(safe-area-inset-top));height:118px;overflow:hidden;z-index:1}
-.hero-home .halo{
-  position:absolute;right:-30px;top:14px;width:300px;height:210px;border-radius:50%;
-  background:radial-gradient(circle at 45% 45%,rgba(150,206,255,.55),rgba(190,225,255,0) 68%);
-  filter:blur(4px);
-}
-.hero-home .halo2{
-  position:absolute;right:-60px;bottom:-50px;width:300px;height:190px;border-radius:50%;
-  background:radial-gradient(circle at 50% 50%,rgba(168,238,255,.75),rgba(190,245,255,0) 70%);
-  filter:blur(2px);
-}
-.hero-home .hat{position:absolute;right:0;bottom:0;width:205px;pointer-events:none}
-.hero-home .hatimg{position:absolute;right:0;top:29px;width:204px;height:89px;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26px);
-  mask-image:linear-gradient(90deg,transparent 0,#000 26px);}
-.hero-home .uni{
-  position:absolute;left:19.4px;top:calc(46.5px + var(--sat, env(safe-area-inset-top)));
-  font-size:27.4px;line-height:1;font-weight:800;font-style:italic;letter-spacing:.1px;
-  color:#1B75F0;-webkit-text-stroke:.38px #1B75F0;
-  transform:skewX(-7deg) scaleX(1.00);transform-origin:left top;text-rendering:geometricPrecision;
-}
+.hero-home .s2top{display:block;width:100%;height:auto;pointer-events:none}
 .s2 .who{
-  position:absolute;left:13px;top:calc(82px + var(--sat, env(safe-area-inset-top)));
-  display:flex;align-items:flex-end;gap:5.5px;z-index:6;
+  position:absolute;left:16.6px;top:calc(94px + var(--sat, env(safe-area-inset-top)));
+  display:flex;align-items:flex-end;gap:6.8px;z-index:6;
 }
 .avatar{
   width:50px;height:50px;border-radius:50%;flex:none;position:relative;overflow:hidden;
@@ -203,14 +182,14 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block;transform:none}
 .s2 .avatar img{transform:none}
 .s3 > .avatar img{transform:none}
-.who .nm{font-size:16px;font-weight:500;letter-spacing:0;display:flex;align-items:center;gap:12px;padding:2px 3px 8px;border-radius:6px;transform:translateY(9px)}
+.who .nm{font-size:16px;font-weight:500;letter-spacing:0;display:flex;align-items:center;gap:12px;padding:2px 3px 8px;border-radius:6px;transform:translateY(3.9px)}
 .who .nm svg{width:8px;height:10px;stroke:#3A4A63;transform:translateY(2px)}
 
 .body2{padding:0 16px 0}
 .tips-next{position:relative;height:19px;margin:13px 17px 0;border-radius:6px 6px 0 0;background:#F5F9FF}
 .tips-next i{position:absolute;left:19px;top:16px;width:7px;height:3px;border-radius:2px;background:#2E9DF2}
 .card-run{
-  position:relative;border-radius:16px;padding:21px 20px 18.5px 23px;margin-top:28px;
+  position:relative;border-radius:16px;padding:21px 20px 18.5px 23px;margin-top:8.4px;
   background:#F5F9FF;
   box-shadow:0 2px 7px rgba(23,119,255,.05);overflow:hidden;
 }
@@ -265,7 +244,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .qfoot i{width:1px;height:11px;background:#C9D3E2;display:block}
 
 /* ---------- 3. 跑步详情 ---------- */
-.hdrimg{position:relative;font-size:0;line-height:0;aspect-ratio:720/761;background:#F5F9FF}
+.hdrimg{position:relative;font-size:0;line-height:0;aspect-ratio:720/761;background:#F5F9FF;margin-top:max(0px, calc(var(--sat, env(safe-area-inset-top)) - 3.3px))}
 .hdrimg img{display:block;width:100%;height:auto}
 .hdrimg .hot{position:absolute;z-index:5}
 .hot.h-back{left:1.5%;top:.8%;width:13%;height:7.5%;border-radius:12px}
@@ -308,7 +287,11 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 }
 .chip-run .cb{width:14px;height:14px;border-radius:50%;background:#1D6FF2;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(23,112,245,.28)}
 .chip-run span{font-size:13px;color:#343A40;font-weight:600;letter-spacing:.1px}
-.s3scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* 头图顶部 17..33css 烘焙了导航行（"跑步详情"+图标，与人物头部重叠、擦不掉）。
+   整张头图下移 sat-3.3px，让烘焙行落到状态栏下方、与冻结的 DOM 导航同高；
+   上方带子用头图顶行同色 #DCEDFE 垫平。 */
+.s3scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:linear-gradient(180deg,#DCEDFE 0,#DCEDFE calc(var(--sat, env(safe-area-inset-top)) - 3.3px),#fff calc(var(--sat, env(safe-area-inset-top)) - 3.3px))}
 .s3scroll::-webkit-scrollbar{width:0;height:0}
 .s3body{background:#fff;padding:0 17px 130px}
 .s3 .avatar{position:absolute;left:18px;top:-11px;z-index:6;
@@ -604,13 +587,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 
     <div class="scroll" style="background:#fff">
     <div class="hero-home">
-      <div class="hero-bg">
-        <div class="halo"></div>
-        <div class="halo2"></div>
-        <img class="hat" src="assets/hat.png" alt="">
-        <img class="hatimg" src="assets/hero_home_r.png" alt="">
-      </div>
-      <div class="uni">山东财经大学</div>
+      <img class="s2top" src="assets/s2_top.png" alt="">
       <div class="who">
         <div class="avatar" id="avatarHome"><img src="assets/avatar_m2.png" alt=""></div>
         <div class="nm"><span id="homeName">张**</span>
@@ -941,7 +918,10 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   var S = store;
 
   function shownName(name){
-    return name || '未命名';
+    /* 姓氏 + **，不显示全名（参考图「张**」） */
+    var s = String(name == null ? '' : name).trim();
+    if(!s) return '未命名';
+    return s.charAt(0) + '**';
   }
 
   function renderHome(){
@@ -974,7 +954,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     // 就地编辑会把 <b>/次 一起替换掉，这里把结构补回来
     var _cell = $('#stCntCell');
     if(_cell && !$('#stCnt')) _cell.innerHTML = '<b id="stCnt"></b><i>次</i>';
-    setT('#detName', p.name);
+    setT('#detName', shownName(p.name));
     setT('#lvText', p.level);
     setT('#goalNumV', p.target);
     setT_subKm();
@@ -1126,8 +1106,14 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   (function(){
     var sc = $('#s3scroll'), nv = $('#s3nav');
     if(!sc || !nv) return;
+    /* 头图整体下移了 sat-3.3px，烘焙导航行底边 ≈ sat+35（设计稿px）；
+       等它完全滚出顶边再让冻结的 DOM 导航接管，避免出现两行“跑步详情”。 */
+    function s3Th(){
+      var pad = parseFloat(getComputedStyle(nv).paddingTop) || 0;
+      return pad + 35;
+    }
     sc.addEventListener('scroll', function(){
-      if(sc.scrollTop > 42) nv.classList.remove('off');
+      if(sc.scrollTop > s3Th()) nv.classList.remove('off');
       else nv.classList.add('off');
     }, {passive:true});
   })();
@@ -1467,17 +1453,25 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
   (function(){
     var FB_TOP = 40;     // 实测：用户截图里状态栏墨迹 y=8.3..40 css
     var root = document.documentElement;
+    var sticky = 0;      // 本次会话已判定必须留位的高度（只升不降）
+
     function fullEl(){
       return !!(document.fullscreenElement || document.webkitFullscreenElement ||
                 document.mozFullScreenElement || document.msFullscreenElement);
     }
+    function isMobileUA(){
+      return /Android|iPhone|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '');
+    }
+    /* 沉浸态判定：三条独立信号，任一命中即「页面画在系统状态栏底下」 */
     function isImmersive(){
-      // 调试：?fs=1 强制按全屏沉浸态渲染（真机无法用自动化复现下拉状态栏）
-      if(/[?&]fs=1/.test(location.search)) return true;
+      if(/[?&]fs=1/.test(location.search)) return true;          // 调试开关
       try{
         if(fullEl()) return true;
-        // display-mode:fullscreen（PWA 以全屏模式启动）
         if(window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+        // 移动端：视口高度≈屏幕高度 ⇒ 浏览器 chrome 已收起（地址栏不在，视口吃到顶）
+        var sh = window.screen && window.screen.height;
+        var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        if(isMobileUA() && sh && vh && vh >= sh - 8) return true;
       }catch(e){}
       return false;
     }
@@ -1494,18 +1488,21 @@ var _q = (location.search.match(/[?&]s=([a-z]+)/) || [])[1];
     }
     function probe(){
       var e = envTop();
-      var fb = (e > 0) ? 0 : (isImmersive() ? FB_TOP : 0);
-      root.style.setProperty('--sat-fb', fb + 'px');
-      root.setAttribute('data-sat', 'env=' + e + ' fb=' + fb +
-                        (isImmersive() ? ' immersive' : ' normal'));
+      var need = e > 0 ? e : (isImmersive() ? FB_TOP : 0);
+      /* 只升不降：全屏标志可能因为下拉状态栏/系统手势而短暂消失，
+         一旦让过一次就保持，避免内容突然跳回状态栏底下。 */
+      if(need > sticky) sticky = need;
+      root.style.setProperty('--sat-fb', sticky + 'px');
+      root.setAttribute('data-sat',
+        'env=' + e + ' fb=' + sticky + (isImmersive() ? ' immersive' : ' plain'));
     }
-    probe();
-    window.addEventListener('resize', function(){ setTimeout(probe, 60); }, {passive:true});
+    probe();                                    // 首帧就定，不等定时器
+    window.addEventListener('resize', probe, {passive:true});
     window.addEventListener('orientationchange', function(){ setTimeout(probe, 120); }, {passive:true});
     ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange']
-      .forEach(function(ev){ document.addEventListener(ev, function(){ setTimeout(probe, 60); }, {passive:true}); });
+      .forEach(function(ev){ document.addEventListener(ev, probe, {passive:true}); });
     if(window.visualViewport){
-      window.visualViewport.addEventListener('resize', function(){ setTimeout(probe, 60); });
+      window.visualViewport.addEventListener('resize', probe);
     }
     setTimeout(probe, 300); setTimeout(probe, 900); setTimeout(probe, 1800);
     window.__satProbe = probe;
