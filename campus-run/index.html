@@ -283,13 +283,17 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
   background:transparent;
 }
 .s3 .nav > *{pointer-events:auto}
-.s3 .nav .back,.s3 .nav-right{transform:translateY(1.6px)}
-/* 详情页这排按钮不要任何"液态玻璃"底/光环：星、…、× 就是深色图标直接浮在上面（静止和滚动都一样，没有气泡框）；
-   胶囊里点/叉之间的细竖线原版有，保留。 */
-.s3 .nav-right{gap:6px}
-.s3 .tool-pill{height:33px;border-radius:16.5px;background:transparent;box-shadow:none;padding:0 13px 0 18px;gap:10px}
+.s3 .nav .back,.s3 .nav-right{transform:translateY(5.2px)}
+/* 详情页顶栏：对照支付宝实拍（静止 / 稍微下滑 两张）——星气泡 30x30 白 .52 + 柔光环，胶囊 85.8x30.5 白 .52；
+   位置按实拍逐像素对过：星气泡 237..267、胶囊 266.8..352.6、点 283.7..302、X 324..339、标题/返回/图标整体下移 ~3.5css。
+   滚动时这排按钮不动（内容从背后过，可透出后面内容）。点/叉之间细竖线原版有，保留。 */
+.s3 .nav-right{gap:0}
+.s3 .tool-pill{height:33px;border-radius:16.5px;background:rgba(255,255,255,.60);box-shadow:0 0 0 2.2px rgba(255,255,255,.26),0 0 5px 1px rgba(255,255,255,.20);padding:0 13px 0 18px;gap:10px}
 .s3 .tool-pill .psep{background:rgba(160,168,180,.34)}
-.s3 .nav-right .bub{background:transparent;box-shadow:none;transform:translateX(-2px)}
+/* 星气泡：单个柔和圆（径向渐变做柔边，不用 box-shadow 叠环 → 不会有"液态玻璃"的同心圈） */
+.s3 .nav-right .bub{width:30px;height:30px;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.64) 0%,rgba(255,255,255,.60) 52%,rgba(255,255,255,.32) 72%,rgba(255,255,255,0) 96%);box-shadow:none}
+.s3 .nav-right .bub svg{width:19px;height:19px}
+.s3 .nav-title{transform:translateY(3.8px)}
 .s3 .nav-right .bub svg{width:19px;height:19px}
 .s3 .tool-pill>svg[viewBox="0 0 22 12"]{width:22px;height:12px}
 .s3 .tool-pill>svg[viewBox="0 0 24 24"]{width:26px;height:26px;stroke-width:1.45}
