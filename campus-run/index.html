@@ -316,28 +316,28 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
 .stats .v[contenteditable="true"]{background:#EFF6FF;box-shadow:0 0 0 2px rgba(23,119,255,.18)}
 .stats .v i{font-style:normal;font-size:12px;font-weight:500;color:#3A3A3A;margin-left:1px}
 .recs{margin-top:20px;display:flex;flex-direction:column;gap:24px}
+/* 记录卡底图直接取自原版参考截图（REF_femdet 卡2），抹掉文字/胶囊后留下的斜向光带背景。
+   生成脚本 _dev/_build_rec_bg.py → assets/rec_bg.png（1173x330 ≈ 329.9x92.8 css）。 */
 .rec{
-  position:relative;border-radius:18px;padding:14px 20px 21.5px;overflow:hidden;
-  background:#F5F9FF;
-}
-.rec::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(88% 62% at 106% 122%,rgba(216,232,253,.18),rgba(216,232,253,0) 50%);
+  position:relative;border-radius:16px;padding:15.8px 18.5px 18.5px 20px;overflow:hidden;
+  background:#F6F9FE url(assets/rec_bg.png) 0 0/100% 100% no-repeat;
 }
 .rec .r1{display:flex;align-items:center;position:relative;z-index:2}
-.rec .km{font-size:16.5px;font-weight:500;line-height:17px;letter-spacing:.05px;color:#2C3A50;display:flex;align-items:center;gap:3px}
+.rec .km{font-size:16.5px;font-weight:400;line-height:17px;letter-spacing:.05px;color:#2C3A50;display:flex;align-items:center;gap:3px}
 .rec .km svg{width:8px;height:12px;stroke:#9FB0C6}
-.pill-ok{margin-left:auto;background:#EBF2FD;color:#2E7AC9;font-size:12px;font-weight:400;line-height:19px;padding:2px 7.5px;border-radius:9px;letter-spacing:.2px;box-shadow:0 1px 2px rgba(90,140,210,.08)}
-.rec .r2{position:relative;z-index:2;font-size:12.4px;line-height:16px;color:#88A0C2;margin-top:5px;letter-spacing:.05px}
-.rec .r3{position:relative;z-index:2;font-size:12.5px;line-height:14px;color:#8AA3C6;margin-top:9.4px;letter-spacing:.05px}
+.pill-ok{margin-left:auto;background:#DEEBFE;color:#0675FA;font-size:11.2px;font-weight:400;line-height:17.8px;padding:2px 9.9px;border-radius:10px;letter-spacing:0;box-shadow:none}
+.rec .r2{position:relative;z-index:2;font-size:12.4px;line-height:16px;color:#8598B3;margin-top:4.6px;letter-spacing:.05px}
+.rec .r3{position:relative;z-index:2;font-size:12.5px;line-height:14px;color:#8498B2;margin-top:6.9px;letter-spacing:.05px}
+/* 底部打卡条：原版按钮下留白约 44.5 css（iPhone 安全区 34 + 10.5），按钮上留 11.4，白条无描边、顶部极淡阴影 */
 .bar-bottom{
   position:absolute;left:0;right:0;bottom:0;z-index:9;background:#fff;
-  padding:11px 12.5px calc(14px + var(--sab, env(safe-area-inset-bottom)));
-  border-top:1px solid rgba(0,0,0,.03);
+  padding:12.3px 12.5px calc(11.4px + max(36px, var(--sab, env(safe-area-inset-bottom))));
+  box-shadow:0 -2px 8px rgba(0,0,0,.02);
 }
+/* 原版「打卡」：细体大字（~18px/400），两字间距很窄，按钮高 46.4 css、色 #1777FF */
 .btn-check{
-  width:100%;height:51px;border:0;border-radius:999px;color:#fff;font-size:17px;font-weight:600;letter-spacing:3px;
-  background:#1576FD;
+  width:100%;height:50px;border:0;border-radius:999px;color:#fff;font-family:inherit;font-size:18px;font-weight:300;letter-spacing:1px;
+  background:#1777FF;
   box-shadow:none;
 }
 
@@ -954,7 +954,7 @@ svg.fill,svg.fill *,.fill{fill:currentColor;stroke:none}
     // 就地编辑会把 <b>/次 一起替换掉，这里把结构补回来
     var _cell = $('#stCntCell');
     if(_cell && !$('#stCnt')) _cell.innerHTML = '<b id="stCnt"></b><i>次</i>';
-    setT('#detName', shownName(p.name));
+    setT('#detName', p.name);   /* 详情页显示全名（参考图「宁子寒」）；只有首页遮罩成「姓+**」 */
     setT('#lvText', p.level);
     setT('#goalNumV', p.target);
     setT_subKm();
