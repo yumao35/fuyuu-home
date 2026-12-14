@@ -538,7 +538,6 @@
         <p class="kicker">03 / 送信 · 汉化与适配</p>
         <div class="title-row">
           <h2>信使</h2>
-          <a class="enter" id="go" role="button" tabindex="0" href="#play">fuyuu.top/messenger</a>
         </div>
         <p>在街巷、广场和森林之间走来走去，把每封信送到该收到它的人手上。原作 Abeto，本页是中文汉化与适配。</p>
         <ul class="tags">
@@ -616,7 +615,12 @@
     { el: "mQuark", url: "https://pan.quark.cn/s/ee3a0f272162?pwd=Sgvs", code: "Sgvs" }
   ];
 
-  var go = document.getElementById("go");
+  /* 标题行的 fuyuu.top/messenger 地址已按需求移除，与苔屿/奶蛋门牌保持统一
+     （其它门牌标题行只放标题，不放地址文本）。这里用一个隐藏 span 顶替原来的
+     go 元素，让下面 busy / enter / syncGo2 等既有状态逻辑原样工作、无需大改。
+     进入游戏仍有「开始游戏」按钮(#go2)与封面点击两处入口。 */
+  var go = document.createElement("span");
+  go.style.display = "none";
   var shot = document.getElementById("shot");
   var log = document.getElementById("log");
   var bar = document.getElementById("bar");
