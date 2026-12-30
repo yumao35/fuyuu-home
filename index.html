@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>fuyuu · 交互作品</title>
-<meta name="description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
+<meta name="description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的四件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《斗兽棋》一局八只搪胶兽崽的对弈，《信使》一个漂在海上的小星球。">
 <meta name="theme-color" content="#f6efdd">
 <meta property="og:type" content="website">
 <meta property="og:title" content="fuyuu · 交互作品">
-<meta property="og:description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的三件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《信使》一个漂在海上的小星球。">
+<meta property="og:description" content="fuyuu 创作与推荐的交互作品：可以直接在浏览器里打开的四件小东西——《苔屿》一座能钓鱼的小岛，《滚动吧！奶蛋》一片会被弹飞的帷幕，《斗兽棋》一局八只搪胶兽崽的对弈，《信使》一个漂在海上的小星球。">
 <meta property="og:image" content="./cover.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff8eb'/%3E%3Cpath d='M6 20c2-6 6-9 10-9s8 3 10 9c-3 3-6 4-10 4s-7-1-10-4z' fill='%2378b6a8'/%3E%3Ccircle cx='16' cy='15' r='3.4' fill='%235f7f6a'/%3E%3C/svg%3E">
 <style>
@@ -611,7 +611,28 @@
         </div>
     </article>
 
-    <!-- 第三张：中文汉化的《信使》（原作 Abeto 的 Messenger），入口 fuyuu.top/messenger/。
+    <!-- 第三张：斗兽棋（2026-12-30 上线，排在奶蛋后面）。入口 fuyuu.top/doushouqi/ 是门牌页，
+         门牌页再跳到游戏本体 doushouqi.fuyuu.top（Cloudflare Worker，静态页 + 在线房间同一个源）。
+         点封面同样等于点链接（唯一 <a> 用 ::after 铺满整卡）。 -->
+    <article class="featured">
+      <div class="shot">
+        <img src="./doushouqi/cover.jpg"
+             srcset="./doushouqi/cover-800.jpg 800w, ./doushouqi/cover.jpg 1600w"
+             sizes="(max-width: 780px) 100vw, 620px"
+             width="1600" height="900" loading="lazy"
+             alt="斗兽棋对局界面：八只搪胶兽崽在棋盘上对峙，红鼠刚走入河里，轮到蓝方走棋">
+      </div>
+      <div class="body">
+        <p class="kicker">03 / 棋 · 对弈</p>
+        <div class="title-row">
+          <h2>斗兽棋</h2>
+          <a class="enter" href="./doushouqi/">fuyuu.top/doushouqi</a>
+        </div>
+        <p>八只搪胶兽崽的纸上兽场。人机三档、六关残局，也能同屏双人或开一间房约朋友；大象吃狮子，老鼠吃大象。</p>
+      </div>
+    </article>
+
+    <!-- 第四张：中文汉化的《信使》（原作 Abeto 的 Messenger），入口 fuyuu.top/messenger/。
          同一个封面 + 地址链接的写法：点封面也等于点链接。 -->
     <article class="featured">
       <div class="shot">
@@ -622,7 +643,7 @@
              alt="信使的标题画面：一座漂在青绿色海面上的小星球，叠着白色立体字标题">
       </div>
       <div class="body">
-        <p class="kicker">03 / 送信 · 汉化 <span class="pick-badge">强烈推荐！</span></p>
+        <p class="kicker">04 / 送信 · 汉化 <span class="pick-badge">强烈推荐！</span></p>
         <div class="title-row">
           <h2>信使</h2>
           <a class="enter" href="./messenger/">fuyuu.top/messenger</a>
@@ -642,7 +663,7 @@
         </div>
       </div>
       <div class="body">
-        <p class="kicker">04 / 神秘作品</p>
+        <p class="kicker">05 / 神秘作品</p>
         <div class="title-row">
           <h2>神秘作品</h2>
         </div>
@@ -655,7 +676,7 @@
       </div>
     </article>
 
-    <!-- 第五张：占位卡，放在最后（倒数第一） -->
+    <!-- 第六张：占位卡，放在最后（倒数第一） -->
     <article class="featured soon">
       <div class="shot">
         <div class="soon-art" aria-hidden="true">
@@ -664,7 +685,7 @@
         </div>
       </div>
       <div class="body">
-        <p class="kicker">05 / 敬请期待</p>
+        <p class="kicker">06 / 敬请期待</p>
         <div class="title-row">
           <h2>敬请期待</h2>
         </div>
@@ -676,7 +697,7 @@
   <section class="about" id="about" aria-labelledby="about-title">
     <div>
       <h2 id="about-title">关于</h2>
-      <p>这里放我自己创作以及我推荐的交互作品。现在开了三件：一座小岛，一颗奶蛋，一个小星球；另有一件神秘作品，知道密钥才能进去看看。更多还在路上。</p>
+      <p>这里放我自己创作以及我推荐的交互作品。现在开了四件：一座小岛，一颗奶蛋，一盘斗兽棋，一个小星球；另有一件神秘作品，知道密钥才能进去看看。更多还在路上。</p>
     </div>
     <div>
       <p class="meta">
